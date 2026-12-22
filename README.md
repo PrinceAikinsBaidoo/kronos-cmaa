@@ -44,6 +44,9 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] BTC: GARCH(1,1), GJR-GARCH, EGARCH with Student-t errors
   - [ ] Kronos zero-shot, Kronos plus linear head
   - [ ] XAU/USD
+- [ ] **Phase 3:** CMAA adapter, multiple seeds
+- [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
+- [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 
 ## Results so far (validation only, never test)
 
@@ -59,9 +62,6 @@ BTC/USDT, one-day-ahead daily RV, 730 forecasts, 2023-01-01 to 2024-12-31. Run: 
 | EGARCH-t | 0.5192 | 1.4250 | 1.70 | worse, p = 0.006 |
 
 Reading: log-HAR is the best baseline on both losses and is the number Kronos and CMAA must beat. On MSE (log RV) it beats every model significantly (p < 0.001). The GARCH models over-forecast volatility by 40 to 70% on average in 2023 to 2024, most likely because their long-run variance is pulled up by the turbulent 2019 to 2022 training years. QLIKE penalises over-forecasting lightly, so GARCH and GJR are not significantly worse than HAR on QLIKE, but they are clearly worse on MSE.
-- [ ] **Phase 3:** CMAA adapter, multiple seeds
-- [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
-- [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 
 ## Evaluation (fixed up front)
 

@@ -27,6 +27,15 @@ def test_rv_equals_sum_of_squared_log_returns():
     assert rv["rv"].iloc[2] == pytest.approx(np.sum(logret[575:] ** 2))
 
 
+def test_daily_return_is_close_to_close():
+    rng = np.random.default_rng(2)
+    closes = 100 * np.exp(np.cumsum(rng.normal(0, 0.001, 288 * 3)))
+    rv = daily_realized_variance(_bars(closes), 274)
+    last = closes[287::288]
+    assert rv["ret"].iloc[1] == pytest.approx(np.log(last[1] / last[0]))
+    assert rv["ret"].iloc[2] == pytest.approx(np.log(last[2] / last[1]))
+
+
 def test_day_boundaries_are_utc():
     rv = daily_realized_variance(_bars(np.linspace(100, 110, 288 * 2), start="2024-01-01 00:00"), 274)
     assert list(rv.index) == list(pd.to_datetime(["2024-01-01", "2024-01-02"], utc=True))

@@ -4,6 +4,8 @@ Definition (fixed, see configs/data_btc.yaml and data/DATA_CARD.md):
     r_t  = log(C_t) - log(C_{t-1}) for consecutive bars in the sorted series
     RV_d = sum of r_t^2 over bars whose open time falls on UTC day d
 
+The daily log return (ret) is also stored for return-based models.
+
 The very first return of the series is dropped. A return spanning a data gap is kept
 (it carries the price move over the gap), and the day's bar count is recorded so
 days with poor coverage can be flagged.
@@ -31,6 +33,9 @@ def daily_realized_variance(bars: pd.DataFrame, min_bars_per_day: int) -> pd.Dat
     g = ret.groupby(day)
     out = pd.DataFrame({
         "rv": g.apply(lambda s: float(np.nansum(s.to_numpy() ** 2))),
+        # Daily log return = sum of the day's 5-min log returns = log(last close d / last close d-1).
+        # Used by return-based models (GARCH family); not part of the target.
+        "ret": g.apply(lambda s: float(np.nansum(s.to_numpy()))),
         "n_bars": g.size(),
     })
     out.index.name = "date"

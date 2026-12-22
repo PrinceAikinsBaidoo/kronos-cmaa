@@ -17,7 +17,7 @@ import yaml
 from kronos_cmaa import PROJECT_ROOT, RESULTS
 from kronos_cmaa.data.binance import sha256_file
 
-PACKAGES = ["numpy", "pandas", "pyarrow", "scipy", "statsmodels"]
+PACKAGES = ["numpy", "pandas", "pyarrow", "scipy", "statsmodels", "arch"]
 
 
 def _git(*args: str) -> str:

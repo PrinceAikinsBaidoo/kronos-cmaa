@@ -1,0 +1,23 @@
+# Frozen data definition for BTC/USDT. Changing anything here means a new snapshot
+# and a new entry in data/DATA_CARD.md.
+asset: BTCUSDT
+source: binance_spot_public  # https://data.binance.vision (monthly kline archives with SHA-256 checksums)
+interval: 5m
+start_month: "2019-01"
+end_month: "2026-11"   # last complete month at snapshot time
+
+target:
+  name: daily_realized_variance
+  # RV_d = sum of squared 5-min log close-to-close returns whose bar opens on UTC day d.
+  # Days with fewer than min_bars_per_day bars are flagged low_quality and excluded from scoring.
+  bars_per_day: 288
+  min_bars_per_day: 274   # 95% coverage
+
+splits:
+  # Fixed up front. The test period stays untouched until final runs.
+  # TODO: confirm the test period starts after Kronos's pretraining data cutoff.
+  train_start: "2019-01-01"
+  validation_start: "2023-01-01"
+  validation_end: "2024-12-31"
+  test_start: "2025-01-01"
+  test_end: "2026-11-30"

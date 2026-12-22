@@ -1,0 +1,51 @@
+{
+  "period": [
+    "2023-01-01",
+    "2024-12-31"
+  ],
+  "n_forecasts": 730,
+  "n_days_excluded_low_quality_or_zero": 1,
+  "scores": {
+    "naive_rw": {
+      "qlike": 0.62270934394933,
+      "mse_log": 0.8296411931296384,
+      "n": 730
+    },
+    "mean_22d": {
+      "qlike": 0.5103970511798899,
+      "mse_log": 0.8721009327664937,
+      "n": 730
+    },
+    "har_log": {
+      "qlike": 0.4067900563484411,
+      "mse_log": 0.7278088526288028,
+      "n": 730
+    }
+  },
+  "diebold_mariano": {
+    "har_log_vs_naive_rw_qlike": {
+      "stat": -5.271009707056284,
+      "p_value": 1.7890981408923994e-07,
+      "mean_loss_diff": -0.21591928760088896,
+      "n": 730
+    },
+    "har_log_vs_naive_rw_mse_log": {
+      "stat": -3.2798870342936746,
+      "p_value": 0.0010878448452340225,
+      "mean_loss_diff": -0.10183234050083553,
+      "n": 730
+    },
+    "har_log_vs_mean_22d_qlike": {
+      "stat": -3.4874293252899284,
+      "p_value": 0.0005169338927858549,
+      "mean_loss_diff": -0.10360699483144874,
+      "n": 730
+    },
+    "har_log_vs_mean_22d_mse_log": {
+      "stat": -4.495329281901126,
+      "p_value": 8.07791719545395e-06,
+      "mean_loss_diff": -0.14429208013769085,
+      "n": 730
+    }
+  }
+}

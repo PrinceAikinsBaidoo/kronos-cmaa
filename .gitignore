@@ -1,0 +1,32 @@
+# Data stays out of git (hashes live in data/DATA_CARD.md)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Previous attempt, kept locally for the audit only
+old-work/*
+!old-work/.gitkeep
+
+# Large run artifacts (configs and metrics in results/ ARE committed)
+results/**/checkpoints/
+*.pt
+*.ckpt
+*.safetensors
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets and local settings
+.env
+.env.*
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+*.egg-info/

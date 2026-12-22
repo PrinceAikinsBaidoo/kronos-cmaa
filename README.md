@@ -46,7 +46,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
 
 ## Results so far (validation only, never test)
 
-BTC/USDT, one-day-ahead daily RV, 730 forecasts, 2023-01-01 to 2024-12-31. Run: `results/20261222T063908Z_baselines_btcusdt_val`
+BTC/USDT, one-day-ahead daily RV, 730 forecasts, 2023-01-01 to 2024-12-31. Run: `results/20261222T150748Z_baselines_btcusdt_val` (commit `3534613`, clean tree). It reproduces the earlier pre-commit run `20261222T063908Z` exactly, on the same input hash.
 
 | Model | QLIKE | MSE (log RV) |
 | --- | --- | --- |

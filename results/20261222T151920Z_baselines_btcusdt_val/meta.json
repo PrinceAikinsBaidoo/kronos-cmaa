@@ -1,0 +1,19 @@
+{
+  "name": "baselines_btcusdt_val",
+  "started_utc": "20261222T151920Z",
+  "git_commit": "7fd48ec7695f19c66c9ad41942be89f031adc5dd",
+  "git_dirty": false,
+  "seed": null,
+  "python": "3.13.0",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "27.0.0",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "arch": "9.0.0"
+  },
+  "inputs": {
+    "data\\processed\\btcusdt_daily_rv.parquet": "fa057b75a37a4966c495e67571ecd8e5cb84471d1cb72c5b544c04c9a5666603"
+  }
+}

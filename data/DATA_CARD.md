@@ -20,7 +20,8 @@ Fill this in as each snapshot is taken. Once a raw file is listed here, it is fr
 - Script: `python -m kronos_cmaa.data.binance download|build configs/data_btc.yaml`. `build` refuses to run if any raw file's hash differs from the manifest.
 - Built file: `data/processed/btcusdt_5m.parquet`, 831,794 bars, SHA-256 `ff7a78d750f465eb240c992004e656d71fd098624edefb1fd4f806f5386a69f9`
 - Missing bars: 814 of 832,608 (0.098%) across 21 gap events (exchange maintenance). Gaps are not filled.
-- Daily target file: `data/processed/btcusdt_daily_rv.parquet`, 2,890 days, 17 flagged low-quality (16 of them in 2019 to 2021, one on 2023-03-24), no zero-RV days.
+- Daily target file: `data/processed/btcusdt_daily_rv.parquet`, 2,890 days, 17 flagged low-quality (16 of them in 2019 to 2021, one on 2023-03-24), no zero-RV days. Columns: `rv`, `ret` (daily close-to-close log return, for GARCH), `n_bars`, `low_quality`, `log_rv`. SHA-256 `fa057b75a37a4966c495e67571ecd8e5cb84471d1cb72c5b544c04c9a5666603`.
+- Return check: `ret` matches an independent close-to-close calculation exactly. Its standard deviation (3.23% daily) is close to the square root of mean RV (3.40%), as expected.
 - Sanity check: median daily RV 0.00059 (about 2.4% daily, 46% annualised). The largest days are 2020-03-13, 2021-05-19 and 2020-03-12, which match the COVID crash and the May 2021 sell-off.
 - Timestamp units: Binance switched spot archives from milliseconds to microseconds on 2025-01-01. Both are converted to UTC (tested in `tests/test_targets.py`).
 
@@ -65,3 +66,4 @@ Open item: confirm the test period starts after Kronos's pretraining data cutoff
 
 | Date | Change | Reason |
 | --- | --- | --- |
+| 2026-12-22 | Added `ret` column to the daily file (file hash changed). RV target unchanged. | GARCH-family baselines need daily returns. |

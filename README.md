@@ -38,6 +38,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] BTC/USDT 5-min snapshot, checksum-verified (2026-12-22)
   - [x] Daily realized variance target
   - [x] XAU/USD 1-min snapshot from HistData, hashed, clock verified against US releases (2026-12-23)
+  - [x] 2023 gold gaps filled from pinned Dukascopy data that matches HistData exactly where both exist
   - [x] Gold trading-day (17:00 New York) RV target
   - [ ] News collection, dedup, translation, timestamp alignment, cached embeddings
 - [ ] **Phase 2:** Baselines on fixed walk-forward splits
@@ -68,18 +69,18 @@ Reading: log-HAR is the best baseline on both losses and is the number Kronos an
 
 ### XAU/USD
 
-One-day-ahead RV per 17:00 New York trading day, 387 forecasts, validation period 2023-01-01 to 2024-12-31. Run: `results/20261223T035952Z_baselines_xauusd_val` (commit `6683292`, clean tree, 0 GARCH fallback forecasts). 129 of 516 validation days are excluded as low coverage, 119 of them from a gap in the 2023 source data (see `data/DATA_CARD.md`).
+One-day-ahead RV per 17:00 New York trading day, 498 forecasts, validation period 2023-01-01 to 2024-12-31. Run: `results/20261223T042258Z_baselines_xauusd_val` (commit `8c5a305`, clean tree, 0 GARCH fallback forecasts). 18 of 516 validation days are excluded as low coverage, all US holidays or early closes. This run uses the 2023 gap patch (see `data/DATA_CARD.md`); the earlier unpatched run `20261223T035952Z` had only 387 forecasts and reached the same conclusions.
 
 | Model | QLIKE | MSE (log RV) | Mean forecast / mean RV | DM vs HAR (QLIKE) |
 | --- | --- | --- | --- | --- |
-| Random walk | 0.1688 | 0.2846 | 0.99 | worse, p < 0.001 |
-| 22-day mean | 0.1540 | 0.2510 | 0.97 | worse, p = 0.002 |
-| **Log-HAR** | **0.1150** | **0.2073** | 1.03 | benchmark |
-| GARCH(1,1)-t | 0.1514 | 0.3180 | 1.17 | worse, p < 0.001 |
-| GJR-GARCH-t | 0.1431 | 0.3137 | 1.21 | worse, p = 0.005 |
-| EGARCH-t | 0.1438 | 0.3258 | 1.25 | worse, p = 0.008 |
+| Random walk | 0.1681 | 0.2853 | 0.99 | worse, p < 0.001 |
+| 22-day mean | 0.1450 | 0.2444 | 0.98 | worse, p < 0.001 |
+| **Log-HAR** | **0.1100** | **0.2031** | 1.03 | benchmark |
+| GARCH(1,1)-t | 0.1409 | 0.3031 | 1.19 | worse, p < 0.001 |
+| GJR-GARCH-t | 0.1362 | 0.3063 | 1.24 | worse, p = 0.002 |
+| EGARCH-t | 0.1373 | 0.3170 | 1.27 | worse, p = 0.002 |
 
-Reading: log-HAR again wins, and on gold it beats every other baseline significantly on both losses (all p < 0.01). Gold is far calmer than BTC (QLIKE about a quarter of BTC's), and the GARCH over-forecast is smaller (17 to 25%). Part of it is by construction: GARCH models the close-to-close return, which includes the overnight and weekend gap, while the RV target leaves the gap out (about 2.6% of return variance).
+Reading: log-HAR again wins, and on gold it beats every other baseline significantly on both losses (all p < 0.01). Gold is far calmer than BTC (QLIKE about a quarter of BTC's), and the GARCH over-forecast is smaller (19 to 27%). Part of it is by construction: GARCH models the close-to-close return, which includes the overnight and weekend gap, while the RV target leaves the gap out (about 2.6% of return variance).
 
 ## Evaluation (fixed up front)
 

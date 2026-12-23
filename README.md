@@ -46,7 +46,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] BTC: GARCH(1,1), GJR-GARCH, EGARCH with Student-t errors
   - [x] XAU/USD: same six baselines
   - [x] Kronos pretraining cutoff checked: June 2024, so the 2025+ test period is clean (see `data/DATA_CARD.md`)
-  - [ ] Kronos zero-shot, Kronos plus linear head, validation reported before and after June 2024
+  - [ ] Kronos zero-shot, Kronos plus linear head, validation reported before and after June 2024. Runs on Kaggle (`notebooks/kaggle_kronos_zs.ipynb`, pinned to code commit `4533bb4` and Kronos `67b630e`): the laptop GPU throttles to about a third of its power under sustained load.
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission

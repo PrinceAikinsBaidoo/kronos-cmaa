@@ -1,0 +1,19 @@
+{
+  "name": "baselines_xauusd_val",
+  "started_utc": "20261223T035952Z",
+  "git_commit": "6683292947127e74c1698b632a0ba96c9b463311",
+  "git_dirty": false,
+  "seed": null,
+  "python": "3.13.0",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "27.0.0",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "arch": "9.0.0"
+  },
+  "inputs": {
+    "data\\processed\\xauusd_daily_rv.parquet": "e2473be34d0476e742d3b402499c77f2f72e1f75ed155b7a11b7f280196f2b2e"
+  }
+}

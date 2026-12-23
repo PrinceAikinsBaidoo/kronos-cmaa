@@ -1,0 +1,107 @@
+{
+  "period": [
+    "2023-01-01",
+    "2024-12-31"
+  ],
+  "n_forecasts": 387,
+  "n_days_excluded_low_quality_or_zero": 129,
+  "scores": {
+    "naive_rw": {
+      "qlike": 0.16882878927896752,
+      "mse_log": 0.2846142794765907,
+      "n": 387
+    },
+    "mean_22d": {
+      "qlike": 0.15396831964485633,
+      "mse_log": 0.25097770853271933,
+      "n": 387
+    },
+    "har_log": {
+      "qlike": 0.1150316094447364,
+      "mse_log": 0.20726458469893308,
+      "n": 387
+    },
+    "garch11_t": {
+      "qlike": 0.1513500556124622,
+      "mse_log": 0.3180110044760266,
+      "n": 387
+    },
+    "gjr_garch11_t": {
+      "qlike": 0.1430971940840006,
+      "mse_log": 0.31374426894345797,
+      "n": 387
+    },
+    "egarch11_t": {
+      "qlike": 0.14380311434972365,
+      "mse_log": 0.3258380885057429,
+      "n": 387
+    }
+  },
+  "diebold_mariano": {
+    "naive_rw_vs_har_log_qlike": {
+      "stat": 5.406663179271725,
+      "p_value": 1.1274644315302695e-07,
+      "mean_loss_diff": 0.05379717983423111,
+      "n": 387
+    },
+    "naive_rw_vs_har_log_mse_log": {
+      "stat": 4.797570463910221,
+      "p_value": 2.2985861307598874e-06,
+      "mean_loss_diff": 0.07734969477765757,
+      "n": 387
+    },
+    "mean_22d_vs_har_log_qlike": {
+      "stat": 3.184605255982148,
+      "p_value": 0.001567241620680945,
+      "mean_loss_diff": 0.03893671020011991,
+      "n": 387
+    },
+    "mean_22d_vs_har_log_mse_log": {
+      "stat": 3.5053310993878575,
+      "p_value": 0.0005095974278293298,
+      "mean_loss_diff": 0.04371312383378622,
+      "n": 387
+    },
+    "garch11_t_vs_har_log_qlike": {
+      "stat": 4.217555875480792,
+      "p_value": 3.0802091645355314e-05,
+      "mean_loss_diff": 0.036318446167725796,
+      "n": 387
+    },
+    "garch11_t_vs_har_log_mse_log": {
+      "stat": 7.495608057288654,
+      "p_value": 4.559547024129177e-13,
+      "mean_loss_diff": 0.11074641977709349,
+      "n": 387
+    },
+    "gjr_garch11_t_vs_har_log_qlike": {
+      "stat": 2.857253939716333,
+      "p_value": 0.004504572660467634,
+      "mean_loss_diff": 0.028065584639264188,
+      "n": 387
+    },
+    "gjr_garch11_t_vs_har_log_mse_log": {
+      "stat": 7.33640289003261,
+      "p_value": 1.3049003903910536e-12,
+      "mean_loss_diff": 0.10647968424452488,
+      "n": 387
+    },
+    "egarch11_t_vs_har_log_qlike": {
+      "stat": 2.667266487632547,
+      "p_value": 0.007968980868909514,
+      "mean_loss_diff": 0.02877150490498726,
+      "n": 387
+    },
+    "egarch11_t_vs_har_log_mse_log": {
+      "stat": 7.586717855497672,
+      "p_value": 2.479951603790997e-13,
+      "mean_loss_diff": 0.1185735038068098,
+      "n": 387
+    }
+  },
+  "garch_fallback_forecasts": {
+    "garch11_t": 0,
+    "gjr_garch11_t": 0,
+    "egarch11_t": 0
+  }
+}

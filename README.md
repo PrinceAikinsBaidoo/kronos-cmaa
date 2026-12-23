@@ -37,20 +37,23 @@ Does conditioning a frozen time-series foundation model on financial news improv
 - [ ] **Phase 1:** Data pipeline
   - [x] BTC/USDT 5-min snapshot, checksum-verified (2026-12-22)
   - [x] Daily realized variance target
-  - [ ] XAU/USD snapshot
+  - [x] XAU/USD 1-min snapshot from HistData, hashed, clock verified against US releases (2026-12-23)
+  - [x] Gold trading-day (17:00 New York) RV target
   - [ ] News collection, dedup, translation, timestamp alignment, cached embeddings
 - [ ] **Phase 2:** Baselines on fixed walk-forward splits
   - [x] BTC: random walk, 22-day mean, log-HAR (validation 2023 to 2024)
   - [x] BTC: GARCH(1,1), GJR-GARCH, EGARCH with Student-t errors
+  - [x] XAU/USD: same six baselines
   - [ ] Kronos zero-shot, Kronos plus linear head
-  - [ ] XAU/USD
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 
 ## Results so far (validation only, never test)
 
-BTC/USDT, one-day-ahead daily RV, 730 forecasts, 2023-01-01 to 2024-12-31. Run: `results/20261222T151920Z_baselines_btcusdt_val` (commit `7fd48ec`, clean tree, 0 GARCH fallback forecasts). Earlier runs `20261222T063908Z` and `20261222T150748Z` give identical numbers for the first three models.
+### BTC/USDT
+
+One-day-ahead daily RV, 730 forecasts, 2023-01-01 to 2024-12-31. Run: `results/20261222T151920Z_baselines_btcusdt_val` (commit `7fd48ec`, clean tree, 0 GARCH fallback forecasts). Earlier runs `20261222T063908Z` and `20261222T150748Z` give identical numbers for the first three models.
 
 | Model | QLIKE | MSE (log RV) | Mean forecast / mean RV | DM vs HAR (QLIKE) |
 | --- | --- | --- | --- | --- |
@@ -62,6 +65,21 @@ BTC/USDT, one-day-ahead daily RV, 730 forecasts, 2023-01-01 to 2024-12-31. Run: 
 | EGARCH-t | 0.5192 | 1.4250 | 1.70 | worse, p = 0.006 |
 
 Reading: log-HAR is the best baseline on both losses and is the number Kronos and CMAA must beat. On MSE (log RV) it beats every model significantly (p < 0.001). The GARCH models over-forecast volatility by 40 to 70% on average in 2023 to 2024, most likely because their long-run variance is pulled up by the turbulent 2019 to 2022 training years. QLIKE penalises over-forecasting lightly, so GARCH and GJR are not significantly worse than HAR on QLIKE, but they are clearly worse on MSE.
+
+### XAU/USD
+
+One-day-ahead RV per 17:00 New York trading day, 387 forecasts, validation period 2023-01-01 to 2024-12-31. Run: `results/20261223T035952Z_baselines_xauusd_val` (commit `6683292`, clean tree, 0 GARCH fallback forecasts). 129 of 516 validation days are excluded as low coverage, 119 of them from a gap in the 2023 source data (see `data/DATA_CARD.md`).
+
+| Model | QLIKE | MSE (log RV) | Mean forecast / mean RV | DM vs HAR (QLIKE) |
+| --- | --- | --- | --- | --- |
+| Random walk | 0.1688 | 0.2846 | 0.99 | worse, p < 0.001 |
+| 22-day mean | 0.1540 | 0.2510 | 0.97 | worse, p = 0.002 |
+| **Log-HAR** | **0.1150** | **0.2073** | 1.03 | benchmark |
+| GARCH(1,1)-t | 0.1514 | 0.3180 | 1.17 | worse, p < 0.001 |
+| GJR-GARCH-t | 0.1431 | 0.3137 | 1.21 | worse, p = 0.005 |
+| EGARCH-t | 0.1438 | 0.3258 | 1.25 | worse, p = 0.008 |
+
+Reading: log-HAR again wins, and on gold it beats every other baseline significantly on both losses (all p < 0.01). Gold is far calmer than BTC (QLIKE about a quarter of BTC's), and the GARCH over-forecast is smaller (17 to 25%). Part of it is by construction: GARCH models the close-to-close return, which includes the overnight and weekend gap, while the RV target leaves the gap out (about 2.6% of return variance).
 
 ## Evaluation (fixed up front)
 

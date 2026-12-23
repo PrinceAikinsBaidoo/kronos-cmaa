@@ -28,8 +28,9 @@ def main(argv: list[str]) -> None:
     rv_path = DATA_PROCESSED / f"{cfg['asset'].lower()}_daily_rv.parquet"
     daily = pd.read_parquet(rv_path)
 
-    v0, v1 = pd.Timestamp(sp["validation_start"], tz="UTC"), pd.Timestamp(sp["validation_end"], tz="UTC")
-    assert v1 < pd.Timestamp(sp["test_start"], tz="UTC")
+    tz = daily.index.tz  # UTC days for BTC, plain trading-day dates for gold
+    v0, v1 = pd.Timestamp(sp["validation_start"], tz=tz), pd.Timestamp(sp["validation_end"], tz=tz)
+    assert v1 < pd.Timestamp(sp["test_start"], tz=tz)
     daily = daily.loc[:v1]  # hard cut: nothing from the test period is even loaded past here
     window = daily.loc[v0:v1]
     dates = window.index[~window["low_quality"] & (window["rv"] > 0)]

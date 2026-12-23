@@ -63,7 +63,8 @@ def start_run(name: str, config: dict, inputs: list[Path], seed: int | None = No
     run = RESULTS / f"{stamp}_{name}"
     run.mkdir(parents=True)
     commit = _git("rev-parse", "HEAD") or "no-commit-yet"
-    dirty = bool(_git("status", "--porcelain"))
+    # results/ is excluded: a parallel run writing its own folder there is not a code change.
+    dirty = bool(_git("status", "--porcelain", "--", ".", ":(exclude)results"))
     meta = {
         "name": name,
         "started_utc": stamp,

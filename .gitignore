@@ -34,3 +34,4 @@ Thumbs.db
 # Upstream Kronos code, cloned at a pinned commit (see README)
 third_party/
 logs/
+kaggle_upload/

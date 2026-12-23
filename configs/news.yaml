@@ -1,0 +1,37 @@
+# News snapshot definition. Changing anything here means a new snapshot and a new entry in
+# data/DATA_CARD.md.
+source: gdelt_doc_api_v2        # https://api.gdeltproject.org/api/v2/doc/doc (mode=artlist)
+start: "2019-01-01"
+end: "2026-11-30"               # inclusive, UTC
+
+# English only. GDELT also indexes other languages, but the API returns their headlines
+# untranslated; machine-translating them would add a tool and its errors to the pipeline.
+language: english
+
+queries:
+  # GDELT matches the query anywhere in the article text. Whether the headline itself
+  # mentions the asset is recorded per article (title_match) and decided at feature time.
+  BTCUSDT: 'bitcoin'
+  XAUUSD: '("gold price" OR "gold prices" OR "spot gold" OR "gold futures" OR bullion OR "price of gold")'
+
+title_keywords:
+  BTCUSDT: ['bitcoin', 'btc']
+  XAUUSD: ['gold', 'bullion', 'xau']
+
+collect:
+  window_hours: 6               # first try; a window that returns the 250-record cap is halved
+  min_window_minutes: 15        # GDELT's time resolution; a full 15-minute window is flagged
+  max_records: 250              # API maximum per request
+  min_interval_seconds: 7       # GDELT asks for at most one request every 5 seconds
+  backoff_seconds: 90           # after a rate-limit reply, doubled on each repeat (max 30 min)
+
+clean:
+  min_title_words: 4
+  dedup_hours: 72               # same normalised headline within this span = one story (keep first)
+
+align:
+  # GDELT records the 15-minute crawl in which it first saw an article, and publishes that
+  # batch at the end of the 15 minutes. An article is usable for trading day d only if
+  # seen_at + availability_lag <= start of day d.
+  availability_lag_minutes: 15
+  lookback_hours: 24

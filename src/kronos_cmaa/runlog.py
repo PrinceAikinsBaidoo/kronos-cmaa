@@ -18,6 +18,37 @@ from kronos_cmaa import PROJECT_ROOT, RESULTS
 from kronos_cmaa.data.binance import sha256_file
 
 PACKAGES = ["numpy", "pandas", "pyarrow", "scipy", "statsmodels", "arch"]
+OPTIONAL_PACKAGES = ["torch", "einops", "huggingface_hub", "safetensors"]
+
+
+def _optional_versions() -> dict:
+    out = {}
+    for p in OPTIONAL_PACKAGES:
+        try:
+            out[p] = metadata.version(p)
+        except metadata.PackageNotFoundError:
+            pass
+    return out
+
+
+def _hardware_and_kronos() -> dict:
+    """GPU and pinned Kronos code commit, when they are present."""
+    out = {}
+    kronos = PROJECT_ROOT / "third_party" / "kronos"
+    if kronos.exists():
+        try:
+            out["kronos_code_commit"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=kronos, capture_output=True,
+                                                       text=True, check=True).stdout.strip()
+        except Exception:
+            pass
+    try:
+        import torch
+        if torch.cuda.is_available():
+            out["gpu"] = torch.cuda.get_device_name(0)
+            out["cuda"] = torch.version.cuda
+    except ImportError:
+        pass
+    return out
 
 
 def _git(*args: str) -> str:
@@ -40,7 +71,8 @@ def start_run(name: str, config: dict, inputs: list[Path], seed: int | None = No
         "git_dirty": dirty,
         "seed": seed,
         "python": platform.python_version(),
-        "packages": {p: metadata.version(p) for p in PACKAGES},
+        "packages": {**{p: metadata.version(p) for p in PACKAGES}, **_optional_versions()},
+        **_hardware_and_kronos(),
         "inputs": {str(p.relative_to(PROJECT_ROOT)): sha256_file(p) for p in inputs},
     }
     (run / "meta.json").write_text(json.dumps(meta, indent=2))

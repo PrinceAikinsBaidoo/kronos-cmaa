@@ -1,0 +1,14 @@
+# Kronos zero-shot RV baseline. Fixed before the first validation run.
+model: NeoQuasar/Kronos-small     # 24.7M parameters, context 512
+max_context: 512
+context: 512                      # 5-minute bars of history per forecast (about 1.8 days)
+n_paths: 16                       # independent sampled paths per day; forecast = mean path RV
+# Sampling from the model's full predictive distribution. The Kronos paper uses T=0.9 and
+# top_p=0.9 for its RV task, but truncated sampling keeps only the most likely moves and
+# shrinks path volatility: in a 2-day smoke test (2023-01-04, 2024-03-05; no validation
+# scores computed) it cut per-bar moves to 0.4 to 0.8 of the context's, while T=1, top_p=1
+# matched the context. A volatility forecast needs the full distribution, so T=1, top_p=1.
+T: 1.0
+top_p: 1.0
+days_per_batch: 4                 # 4 days x 16 paths = 64 sequences per GPU batch
+seed: 20261223

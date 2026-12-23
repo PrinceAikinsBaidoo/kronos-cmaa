@@ -65,3 +65,17 @@ def test_gap_return_kept_out_of_rv_but_in_daily_return():
     assert day2["ret_gap"] == pytest.approx(r[3])          # 101 -> 110 across the break
     assert day2["rv"] == pytest.approx(np.sum(r[4:] ** 2))  # in-session moves only
     assert day2["ret"] == pytest.approx(np.sum(r[3:]))      # close to close
+
+
+def test_patch_fills_only_missing_minutes_inside_window():
+    from kronos_cmaa.data.histdata import apply_patch
+    t = lambda xs: pd.to_datetime(xs, utc=True)
+    m1 = pd.DataFrame({"open_time": t(["2023-03-01 10:00", "2023-03-01 10:02"]),
+                       "open": 1.0, "high": 1.0, "low": 1.0, "close": [1.0, 3.0]})
+    patch = pd.DataFrame({"open_time": t(["2023-03-01 10:00", "2023-03-01 10:01", "2024-01-05 10:00"]),
+                          "open": 9.0, "high": 9.0, "low": 9.0, "close": [9.0, 2.0, 9.0]})
+    out = apply_patch(m1, patch, "2023-01-01", "2023-12-31")
+    assert list(out["close"]) == [1.0, 2.0, 3.0]          # original kept, gap filled, outside window ignored
+    assert list(out["patched"]) == [False, True, False]
+    b = to_5min(out)
+    assert (b["n_1m"].iloc[0], b["n_1m_patch"].iloc[0]) == (3, 1)

@@ -54,3 +54,38 @@ def test_path_rv_matches_target(sched):
     bars = pd.DataFrame({"open_time": prev.append(ft), "close": close})
     target = daily_realized_variance(bars, 1, sched.session).loc[day, "rv"]
     assert path_rv(close[0], close[None, 1:], sched.gap_first_return)[0] == pytest.approx(target)
+
+
+class _FakePredictor:
+    """Stand-in for KronosPredictor: random-walk paths drawn from torch's RNG."""
+
+    def __init__(self, fail_after=None):
+        self.calls, self.fail_after = 0, fail_after
+
+    def predict_batch(self, dfs, xts, yts, pred_len, **kw):
+        import torch
+        self.calls += 1
+        if self.fail_after is not None and self.calls > self.fail_after:
+            raise KeyboardInterrupt
+        out = []
+        for x, yt in zip(dfs, yts):
+            steps = torch.randn(pred_len).numpy() * 1e-3
+            out.append(pd.DataFrame({"close": float(x["close"].iloc[-1]) * np.exp(np.cumsum(steps))}, index=yt))
+        return out
+
+
+def test_resumed_run_matches_uninterrupted(tmp_path):
+    from kronos_cmaa.baselines.kronos_zs import forecast_kronos
+    t = pd.date_range("2024-01-01", "2024-01-12", freq="5min", tz="UTC")
+    bars = pd.DataFrame({"open_time": t, "open": 1.0, "high": 1.0, "low": 1.0, "close": 100.0})
+    days = list(pd.date_range("2024-01-03", "2024-01-10", freq="D", tz="UTC"))
+    kw = dict(context=50, n_paths=3, days_per_batch=2, T=1.0, top_p=1.0, seed=7, progress=False)
+    full = forecast_kronos(bars, days, BTC, _FakePredictor(), **kw)
+    ck = tmp_path / "partial.parquet"
+    with pytest.raises(KeyboardInterrupt):
+        forecast_kronos(bars, days, BTC, _FakePredictor(fail_after=2), checkpoint=ck, **kw)
+    assert len(pd.read_parquet(ck)) == 4
+    resumed_pred = _FakePredictor()
+    resumed = forecast_kronos(bars, days, BTC, resumed_pred, checkpoint=ck, **kw)
+    assert resumed_pred.calls == 2
+    pd.testing.assert_frame_equal(resumed, full)

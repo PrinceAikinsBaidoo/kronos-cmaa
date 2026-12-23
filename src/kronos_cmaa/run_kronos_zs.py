@@ -38,6 +38,7 @@ def main() -> None:
     ap.add_argument("data_cfg")
     ap.add_argument("kronos_cfg")
     ap.add_argument("--limit", type=int, default=None, help="only the first N days (smoke test, not recorded)")
+    ap.add_argument("--resume", default=None, help="run folder of an interrupted run to continue")
     a = ap.parse_args()
     dcfg = yaml.safe_load(Path(a.data_cfg).read_text())
     kcfg = yaml.safe_load(Path(a.kronos_cfg).read_text())
@@ -61,25 +62,36 @@ def main() -> None:
     bars = pd.read_parquet(bars_path)
     bars = bars[bars["open_time"] < sched.origin(pd.Timestamp(sp["test_start"], tz=tz))].reset_index(drop=True)
 
+    run = None
+    if a.resume:
+        run = Path(a.resume)
+        saved = yaml.safe_load((run / "config.yaml").read_text())
+        if saved != {"data": dcfg, "kronos": kcfg}:
+            raise RuntimeError("config differs from the interrupted run; start a new run instead")
+    elif not a.limit:
+        # Recorded before the long computation, so the commit and tree state are those that ran.
+        name = kcfg["model"].split("/")[-1].lower()
+        run = start_run(f"kronos_zs_{name}_{dcfg['asset'].lower()}_val", {"data": dcfg, "kronos": kcfg},
+                        inputs=[rv_path, bars_path], seed=kcfg["seed"])
+        print(f"run folder: {run}", flush=True)
+
     predictor = load_predictor(kcfg["model"], kcfg["max_context"])
     t0 = time.time()
     kz = forecast_kronos(bars, dates, sched, predictor, context=kcfg["context"], n_paths=kcfg["n_paths"],
-                         days_per_batch=kcfg["days_per_batch"], T=kcfg["T"], top_p=kcfg["top_p"], seed=kcfg["seed"])
+                         days_per_batch=kcfg["days_per_batch"], T=kcfg["T"], top_p=kcfg["top_p"], seed=kcfg["seed"],
+                         checkpoint=(run / "partial.parquet") if run else None)
     secs = time.time() - t0
-    print(f"Kronos: {len(dates)} days in {secs/60:.1f} min")
+    print(f"Kronos: {len(dates)} days, {secs/60:.1f} min this session")
     if a.limit:
         print(kz.join(daily["rv"]).head(a.limit).to_string())
         return
-
-    name = kcfg["model"].split("/")[-1].lower()
-    run = start_run(f"kronos_zs_{name}_{dcfg['asset'].lower()}_val", {"data": dcfg, "kronos": kcfg},
-                    inputs=[rv_path, bars_path], seed=kcfg["seed"])
     fc = {"har_log": forecast_har_log(daily, dates), "kronos_zs": kz["rv_mean"], "kronos_zs_median": kz["rv_median"]}
     rv = daily.loc[dates, "rv"]
     metrics = {
         "period": [str(v0.date()), str(v1.date())],
         "kronos_pretrain_end": str(cut.date()),
-        "runtime_minutes": round(secs / 60, 1),
+        "runtime_minutes_last_session": round(secs / 60, 1),
+        "resumed": bool(a.resume),
         "all": evaluate(rv, fc),
         "overlap_with_pretraining": evaluate(rv[rv.index <= cut], fc),
         "after_pretraining": evaluate(rv[rv.index > cut], fc),

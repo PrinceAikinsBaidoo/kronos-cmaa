@@ -90,14 +90,31 @@ def load_predictor(model_name: str, max_context: int, device: str | None = None)
 
 def forecast_kronos(bars: pd.DataFrame, days, schedule: Schedule, predictor, *, context: int,
                     n_paths: int, days_per_batch: int, T: float, top_p: float, seed: int,
-                    progress: bool = True) -> pd.DataFrame:
-    """One row per forecast day: rv_mean, rv_median, rv_sd over the sampled paths."""
+                    progress: bool = True, checkpoint: Path | None = None) -> pd.DataFrame:
+    """One row per forecast day: rv_mean, rv_median, rv_sd over the sampled paths.
+
+    With `checkpoint`, finished batches are saved after each batch, and batches already in
+    the file are skipped. Batches and their seeds are fixed by position in `days`, so a
+    resumed run gives the same forecasts as an uninterrupted one.
+    """
+    import time
+
     import torch
 
     days = list(days)
     rows = []
+    done: set = set()
+    if checkpoint is not None and checkpoint.exists():
+        prev = pd.read_parquet(checkpoint)
+        rows = prev.reset_index().to_dict("records")
+        done = set(prev.index)
+        print(f"  resuming: {len(done)} days already in {checkpoint.name}", flush=True)
+    t_start = time.time()
     for b0 in range(0, len(days), days_per_batch):
         chunk = days[b0:b0 + days_per_batch]
+        if all(d in done for d in chunk):
+            continue
+        t_batch = time.time()
         dfs, xts, yts, last = [], [], [], []
         for d in chunk:
             ctx = context_window(bars, schedule.origin(d), context)
@@ -120,6 +137,10 @@ def forecast_kronos(bars: pd.DataFrame, days, schedule: Schedule, predictor, *, 
             rv = path_rv(last[i], closes, schedule.gap_first_return)
             rows.append({"date": d, "rv_mean": rv.mean(), "rv_median": float(np.median(rv)),
                          "rv_sd": rv.std(ddof=1) if n_paths > 1 else np.nan})
+        if checkpoint is not None:
+            pd.DataFrame(rows).set_index("date").to_parquet(checkpoint)
         if progress:
-            print(f"  {min(b0 + days_per_batch, len(days))}/{len(days)} days", flush=True)
-    return pd.DataFrame(rows).set_index("date")
+            print(f"  {min(b0 + days_per_batch, len(days))}/{len(days)} days, batch {time.time() - t_batch:.0f}s, "
+                  f"session {(time.time() - t_start) / 60:.1f} min", flush=True)
+    out = pd.DataFrame(rows).set_index("date")
+    return out.loc[days]

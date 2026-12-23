@@ -15,7 +15,10 @@ target:
 
 splits:
   # Fixed up front. The test period stays untouched until final runs.
-  # TODO: confirm the test period starts after Kronos's pretraining data cutoff.
+  # Kronos pretraining data ends June 2024 (Shi et al., arXiv 2508.02739, "Forecasting Task
+  # Setup"). The test period starts 2025-01-01, six months later, so it is clean. Validation
+  # 2023-01 to 2024-06 overlaps pretraining; see data/DATA_CARD.md, "Kronos overlap".
+  kronos_pretrain_end: "2024-06-30"
   train_start: "2019-01-01"
   validation_start: "2023-01-01"
   validation_end: "2024-12-31"

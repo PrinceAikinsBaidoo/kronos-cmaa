@@ -45,7 +45,8 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] BTC: random walk, 22-day mean, log-HAR (validation 2023 to 2024)
   - [x] BTC: GARCH(1,1), GJR-GARCH, EGARCH with Student-t errors
   - [x] XAU/USD: same six baselines
-  - [ ] Kronos zero-shot, Kronos plus linear head
+  - [x] Kronos pretraining cutoff checked: June 2024, so the 2025+ test period is clean (see `data/DATA_CARD.md`)
+  - [ ] Kronos zero-shot, Kronos plus linear head, validation reported before and after June 2024
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
@@ -85,6 +86,6 @@ Reading: log-HAR again wins, and on gold it beats every other baseline significa
 ## Evaluation (fixed up front)
 
 - Target: realized volatility (definition recorded in `data/DATA_CARD.md`, never changed silently)
-- Splits: walk-forward / rolling origin, test period untouched until final runs
+- Splits: walk-forward / rolling origin, test period untouched until final runs. The test period (2025 onward) starts after Kronos's pretraining data ends (June 2024).
 - Metrics: QLIKE, MSE
 - Significance: Diebold-Mariano, Model Confidence Set

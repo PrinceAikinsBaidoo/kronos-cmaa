@@ -78,7 +78,14 @@ Fill this in as each snapshot is taken. Once a raw file is listed here, it is fr
 | Validation (all development and tuning) | 2023-01-01 | 2024-12-31 |
 | Test (untouched until final runs) | 2025-01-01 | 2026-11-30 (gold data ends 2026-11-13) |
 
-Open item: confirm the test period starts after Kronos's pretraining data cutoff. If Kronos saw 2025 BTC prices during pretraining, the test period must move later.
+### Kronos overlap (checked 2026-12-23)
+
+- **Cutoff.** The Kronos paper states that its pretraining data extends up to June 2024, and its own tests start in July 2024 (Shi et al., "Kronos: A Foundation Model for the Language of Financial Markets", arXiv 2508.02739 v1, section "Forecasting Task Setup"; AAAI 2026).
+- **Released weights match the paper.** On Hugging Face, `NeoQuasar/Kronos-mini`, `Kronos-small` and `Kronos-base` each received their weights in a single commit (2025-06-30, mini 2025-07-01). Every later commit only edits the model card. So there is no sign of a later retrain on newer data. Weight hashes (LFS SHA-256 prefixes): mini `a7d5f37e2e9f`, small `b082dfcbd8e8`, base `abff193acab6`.
+- **What it saw that we use.** Its corpus includes all Binance spot pairs and perpetuals at 1-minute to weekly frequency from 2021-01-31, so it has seen our exact BTC/USDT source and frequency up to June 2024. It also includes more than 1,000 forex pairs; the paper does not list them, so gold is likely but not confirmed.
+- **Test period: clean.** Testing starts 2025-01-01, six months after the cutoff. No change to the splits is needed.
+- **Validation: partly contaminated.** 2023-01 to 2024-06 lies inside Kronos's pretraining window; 2024-07 to 2024-12 does not. The adapter's training years 2021 to 2022 also overlap for BTC. Kronos's validation scores on the overlapping part may therefore be too good, and an adapter trained there may lean on Kronos more than it should.
+- **How we handle it.** (1) All claims come from the clean test period only. (2) The main comparison is CMAA against Kronos without news, which share the same frozen backbone, so overlap affects both. (3) Every Kronos-based validation result is reported separately for 2023-01 to 2024-06 and 2024-07 to 2024-12. A large gap between the two would show memorisation, and if it appears we revisit the splits (fallback: validation 2024-07 to 2025-06, test 2025-07 onward) before touching the test period.
 
 ## Change log
 

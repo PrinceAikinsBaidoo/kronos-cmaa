@@ -46,7 +46,8 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] BTC: GARCH(1,1), GJR-GARCH, EGARCH with Student-t errors
   - [x] XAU/USD: same six baselines
   - [x] Kronos pretraining cutoff checked: June 2024, so the 2025+ test period is clean (see `data/DATA_CARD.md`)
-  - [ ] Kronos zero-shot, Kronos plus linear head, validation reported before and after June 2024. Runs on Kaggle (`notebooks/kaggle_kronos_zs.ipynb`, pinned to code commit `4533bb4` and Kronos `67b630e`): the laptop GPU throttles to about a third of its power under sustained load.
+  - [x] Kronos-small zero-shot on both assets (Kaggle T4, commit `4533bb4`): far worse than HAR, over-forecasts about 3x
+  - [ ] Kronos plus linear head (calibrated Kronos), validation reported before and after June 2024
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
@@ -82,6 +83,26 @@ One-day-ahead RV per 17:00 New York trading day, 498 forecasts, validation perio
 | EGARCH-t | 0.1373 | 0.3170 | 1.27 | worse, p = 0.002 |
 
 Reading: log-HAR again wins, and on gold it beats every other baseline significantly on both losses (all p < 0.01). Gold is far calmer than BTC (QLIKE about a quarter of BTC's), and the GARCH over-forecast is smaller (19 to 27%). Part of it is by construction: GARCH models the close-to-close return, which includes the overnight and weekend gap, while the RV target leaves the gap out (about 2.6% of return variance).
+
+### Kronos-small zero-shot
+
+Same days as the tables above. For each day, Kronos-small sees the last 512 five-minute bars and samples 16 price paths for the day; the forecast is the mean RV of the paths (`kronos_zs`), with the median as a variant. Runs: `results/20261223T164832Z_kronos_zs_kronos-small_btcusdt_val` and `..._xauusd_val` (Kaggle Tesla T4, commit `4533bb4`, clean tree, Kronos code `67b630e`, data hashes as in `data/DATA_CARD.md`, 8.2 and 5.7 hours). Log-HAR rows are recomputed in the same runs and equal the earlier ones exactly.
+
+| Asset, period | n | HAR QLIKE | Kronos QLIKE | Kronos median QLIKE | Kronos mean forecast / mean RV | corr(log forecast, log RV): HAR / Kronos |
+| --- | --- | --- | --- | --- | --- | --- |
+| BTC, all validation | 730 | **0.4068** | 0.8711 | 0.8997 | 2.80 | 0.57 / 0.43 |
+| BTC, 2023-01 to 2024-06 (inside Kronos pretraining) | 546 | **0.4519** | 0.9516 | 1.0024 | 2.93 | 0.58 / 0.45 |
+| BTC, 2024-07 to 2024-12 (after it) | 184 | **0.2728** | 0.6322 | 0.5950 | 2.50 | 0.41 / 0.25 |
+| Gold, all validation | 498 | **0.1100** | 0.4586 | 0.3869 | 3.28 | 0.62 / 0.36 |
+| Gold, 2023-01 to 2024-06 (inside) | 372 | **0.1123** | 0.4373 | 0.3702 | 3.35 | 0.66 / 0.42 |
+| Gold, 2024-07 to 2024-12 (after) | 126 | **0.1034** | 0.5214 | 0.4363 | 3.08 | 0.39 / 0.04 |
+
+Diebold-Mariano: Kronos is worse than HAR on both losses in every row (all p < 0.001).
+
+Reading:
+- **Zero-shot Kronos is badly calibrated.** It over-forecasts RV about 3 times on both assets. Its forecasts still carry information on BTC (log correlation 0.43), but they are compressed: a regression of log RV on log forecast has slope 0.33 for BTC and 0.20 for gold, against 0.84 and 0.90 for HAR. Sampling with the paper's truncated settings made paths too calm (smoke test); sampling the full distribution makes them too wild. Neither is a calibrated volatility forecast, which is what the planned Kronos plus linear head baseline is for.
+- **Pretraining overlap.** Kronos's correlation with realised RV drops after June 2024, most sharply on gold (0.42 to 0.04), while HAR's also falls (0.66 to 0.39) because late 2024 was calmer. The after-cutoff window is short (126 gold days), so this is a warning sign of some benefit from overlap, not proof. It supports keeping all claims to the clean test period and comparing CMAA with Kronos-based baselines that share the same backbone.
+- **The sampling setting was fixed before these runs** (temperature 1, top-p 1, from a 2-day smoke test) and is not tuned on these results.
 
 ## Evaluation (fixed up front)
 

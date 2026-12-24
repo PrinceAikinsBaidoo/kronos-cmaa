@@ -1,0 +1,26 @@
+data:
+  asset: BTCUSDT
+  source: binance_spot_public
+  interval: 5m
+  start_month: 2019-01
+  end_month: 2026-11
+  target:
+    name: daily_realized_variance
+    bars_per_day: 288
+    min_bars_per_day: 274
+  splits:
+    kronos_pretrain_end: '2024-06-30'
+    train_start: '2019-01-01'
+    validation_start: '2023-01-01'
+    validation_end: '2024-12-31'
+    test_start: '2025-01-01'
+    test_end: '2026-11-30'
+kronos:
+  model: NeoQuasar/Kronos-small
+  max_context: 512
+  context: 512
+  n_paths: 16
+  T: 1.0
+  top_p: 1.0
+  days_per_batch: 4
+  seed: 20261223

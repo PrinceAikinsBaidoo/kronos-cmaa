@@ -1,0 +1,147 @@
+{
+  "period": [
+    "2023-01-01",
+    "2024-12-31"
+  ],
+  "kronos_pretrain_end": "2024-06-30",
+  "runtime_minutes_last_session": 340.0,
+  "resumed": false,
+  "all": {
+    "n": 498,
+    "scores": {
+      "har_log": {
+        "qlike": 0.11004129184242811,
+        "mse_log": 0.2031086986782556,
+        "n": 498
+      },
+      "kronos_zs": {
+        "qlike": 0.45859401578718606,
+        "mse_log": 1.521248383430994,
+        "n": 498
+      },
+      "kronos_zs_median": {
+        "qlike": 0.38694703729904706,
+        "mse_log": 1.2030410890492413,
+        "n": 498
+      }
+    },
+    "diebold_mariano": {
+      "kronos_zs_vs_har_log_qlike": {
+        "stat": 12.563797594746367,
+        "p_value": 1.2395814099398932e-31,
+        "mean_loss_diff": 0.34855272394475795,
+        "n": 498
+      },
+      "kronos_zs_vs_har_log_mse_log": {
+        "stat": 13.321792084048989,
+        "p_value": 7.733606364571098e-35,
+        "mean_loss_diff": 1.3181396847527385,
+        "n": 498
+      },
+      "kronos_zs_median_vs_har_log_qlike": {
+        "stat": 11.142950736094248,
+        "p_value": 6.796696070006345e-26,
+        "mean_loss_diff": 0.27690574545661895,
+        "n": 498
+      },
+      "kronos_zs_median_vs_har_log_mse_log": {
+        "stat": 11.672274539688152,
+        "p_value": 5.477016643927664e-28,
+        "mean_loss_diff": 0.9999323903709857,
+        "n": 498
+      }
+    }
+  },
+  "overlap_with_pretraining": {
+    "n": 372,
+    "scores": {
+      "har_log": {
+        "qlike": 0.11229770324178492,
+        "mse_log": 0.2087159959548017,
+        "n": 372
+      },
+      "kronos_zs": {
+        "qlike": 0.43733353401364655,
+        "mse_log": 1.4862748801163586,
+        "n": 372
+      },
+      "kronos_zs_median": {
+        "qlike": 0.3702212436984481,
+        "mse_log": 1.1860702445393705,
+        "n": 372
+      }
+    },
+    "diebold_mariano": {
+      "kronos_zs_vs_har_log_qlike": {
+        "stat": 9.746514221109933,
+        "p_value": 3.9091615822371633e-20,
+        "mean_loss_diff": 0.32503583077186154,
+        "n": 372
+      },
+      "kronos_zs_vs_har_log_mse_log": {
+        "stat": 10.747362933234855,
+        "p_value": 1.2290514526777088e-23,
+        "mean_loss_diff": 1.2775588841615566,
+        "n": 372
+      },
+      "kronos_zs_median_vs_har_log_qlike": {
+        "stat": 8.657597729969343,
+        "p_value": 1.4934043241995702e-16,
+        "mean_loss_diff": 0.2579235404566631,
+        "n": 372
+      },
+      "kronos_zs_median_vs_har_log_mse_log": {
+        "stat": 9.397646122803234,
+        "p_value": 5.853860565719366e-19,
+        "mean_loss_diff": 0.9773542485845687,
+        "n": 372
+      }
+    }
+  },
+  "after_pretraining": {
+    "n": 126,
+    "scores": {
+      "har_log": {
+        "qlike": 0.1033795058062318,
+        "mse_log": 0.18655382100464324,
+        "n": 126
+      },
+      "kronos_zs": {
+        "qlike": 0.5213630572138265,
+        "mse_log": 1.6245034884551566,
+        "n": 126
+      },
+      "kronos_zs_median": {
+        "qlike": 0.4363279517389108,
+        "mse_log": 1.2531454871260028,
+        "n": 126
+      }
+    },
+    "diebold_mariano": {
+      "kronos_zs_vs_har_log_qlike": {
+        "stat": 8.719718903706877,
+        "p_value": 1.448417243335538e-14,
+        "mean_loss_diff": 0.41798355140759474,
+        "n": 126
+      },
+      "kronos_zs_vs_har_log_mse_log": {
+        "stat": 8.31906073053679,
+        "p_value": 1.2913763409032783e-13,
+        "mean_loss_diff": 1.4379496674505134,
+        "n": 126
+      },
+      "kronos_zs_median_vs_har_log_qlike": {
+        "stat": 7.651339431001685,
+        "p_value": 4.645026933554937e-12,
+        "mean_loss_diff": 0.332948445932679,
+        "n": 126
+      },
+      "kronos_zs_median_vs_har_log_mse_log": {
+        "stat": 7.448712885465525,
+        "p_value": 1.3518167477406829e-11,
+        "mean_loss_diff": 1.0665916661213592,
+        "n": 126
+      }
+    }
+  }
+}

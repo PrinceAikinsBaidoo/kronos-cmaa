@@ -1,0 +1,27 @@
+{
+  "name": "kronos_zs_kronos-small_xauusd_val",
+  "started_utc": "20261223T164832Z",
+  "git_commit": "4533bb4884227b3df953d915b6b77229fe444508",
+  "git_dirty": false,
+  "seed": 20261223,
+  "python": "3.13.16",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "27.0.0",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "arch": "9.0.0",
+    "torch": "2.11.0+cu130",
+    "einops": "0.8.2",
+    "huggingface_hub": "1.33.0",
+    "safetensors": "0.8.0"
+  },
+  "kronos_code_commit": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+  "gpu": "Tesla T4",
+  "cuda": "13.0",
+  "inputs": {
+    "data/processed/xauusd_daily_rv.parquet": "50107e110db514bf6c9292cc5ea787af4b64be6247583985e3adf06e0573caf4",
+    "data/processed/xauusd_5m.parquet": "146edec54788acbdf9288212e6ba17807e3a0fa4119dbae54f0214229ad87f7d"
+  }
+}

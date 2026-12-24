@@ -1,0 +1,161 @@
+/usr/local/lib/python3.13/dist-packages/pandas/core/arrays/masked.py:63: UserWarning: Pandas requires version '1.5.0' or newer of 'bottleneck' (version '1.4.2' currently installed).
+  from pandas.core import (
+run folder: /kaggle/working/kronos-cmaa/results/20261223T164832Z_kronos_zs_kronos-small_xauusd_val
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+  4/498 days, batch 158s, session 2.6 min
+  8/498 days, batch 164s, session 5.4 min
+  12/498 days, batch 164s, session 8.1 min
+  16/498 days, batch 164s, session 10.8 min
+  20/498 days, batch 163s, session 13.6 min
+  24/498 days, batch 164s, session 16.3 min
+  28/498 days, batch 164s, session 19.0 min
+  32/498 days, batch 164s, session 21.8 min
+  36/498 days, batch 164s, session 24.5 min
+  40/498 days, batch 163s, session 27.2 min
+  44/498 days, batch 164s, session 29.9 min
+  48/498 days, batch 163s, session 32.6 min
+  52/498 days, batch 164s, session 35.4 min
+  56/498 days, batch 164s, session 38.1 min
+  60/498 days, batch 164s, session 40.8 min
+  64/498 days, batch 163s, session 43.6 min
+  68/498 days, batch 163s, session 46.3 min
+  72/498 days, batch 164s, session 49.0 min
+  76/498 days, batch 164s, session 51.7 min
+  80/498 days, batch 164s, session 54.5 min
+  84/498 days, batch 164s, session 57.2 min
+  88/498 days, batch 164s, session 59.9 min
+  92/498 days, batch 164s, session 62.7 min
+  96/498 days, batch 163s, session 65.4 min
+  100/498 days, batch 164s, session 68.1 min
+  104/498 days, batch 164s, session 70.9 min
+  108/498 days, batch 164s, session 73.6 min
+  112/498 days, batch 164s, session 76.3 min
+  116/498 days, batch 164s, session 79.1 min
+  120/498 days, batch 164s, session 81.8 min
+  124/498 days, batch 165s, session 84.5 min
+  128/498 days, batch 164s, session 87.3 min
+  132/498 days, batch 164s, session 90.0 min
+  136/498 days, batch 164s, session 92.7 min
+  140/498 days, batch 164s, session 95.5 min
+  144/498 days, batch 164s, session 98.2 min
+  148/498 days, batch 164s, session 100.9 min
+  152/498 days, batch 164s, session 103.7 min
+  156/498 days, batch 164s, session 106.4 min
+  160/498 days, batch 164s, session 109.2 min
+  164/498 days, batch 163s, session 111.9 min
+  168/498 days, batch 164s, session 114.6 min
+  172/498 days, batch 163s, session 117.3 min
+  176/498 days, batch 164s, session 120.1 min
+  180/498 days, batch 164s, session 122.8 min
+  184/498 days, batch 164s, session 125.5 min
+  188/498 days, batch 164s, session 128.3 min
+  192/498 days, batch 164s, session 131.0 min
+  196/498 days, batch 164s, session 133.7 min
+  200/498 days, batch 164s, session 136.5 min
+  204/498 days, batch 164s, session 139.2 min
+  208/498 days, batch 164s, session 141.9 min
+  212/498 days, batch 164s, session 144.7 min
+  216/498 days, batch 164s, session 147.4 min
+  220/498 days, batch 163s, session 150.1 min
+  224/498 days, batch 164s, session 152.8 min
+  228/498 days, batch 164s, session 155.6 min
+  232/498 days, batch 164s, session 158.3 min
+  236/498 days, batch 164s, session 161.1 min
+  240/498 days, batch 163s, session 163.8 min
+  244/498 days, batch 163s, session 166.5 min
+  248/498 days, batch 163s, session 169.2 min
+  252/498 days, batch 164s, session 172.0 min
+  256/498 days, batch 163s, session 174.7 min
+  260/498 days, batch 163s, session 177.4 min
+  264/498 days, batch 164s, session 180.1 min
+  268/498 days, batch 164s, session 182.9 min
+  272/498 days, batch 164s, session 185.6 min
+  276/498 days, batch 164s, session 188.3 min
+  280/498 days, batch 164s, session 191.1 min
+  284/498 days, batch 164s, session 193.8 min
+  288/498 days, batch 164s, session 196.5 min
+  292/498 days, batch 163s, session 199.3 min
+  296/498 days, batch 164s, session 202.0 min
+  300/498 days, batch 164s, session 204.7 min
+  304/498 days, batch 164s, session 207.4 min
+  308/498 days, batch 163s, session 210.2 min
+  312/498 days, batch 163s, session 212.9 min
+  316/498 days, batch 163s, session 215.6 min
+  320/498 days, batch 164s, session 218.3 min
+  324/498 days, batch 164s, session 221.1 min
+  328/498 days, batch 164s, session 223.8 min
+  332/498 days, batch 164s, session 226.5 min
+  336/498 days, batch 164s, session 229.3 min
+  340/498 days, batch 164s, session 232.0 min
+  344/498 days, batch 163s, session 234.7 min
+  348/498 days, batch 164s, session 237.5 min
+  352/498 days, batch 164s, session 240.2 min
+  356/498 days, batch 164s, session 242.9 min
+  360/498 days, batch 163s, session 245.7 min
+  364/498 days, batch 164s, session 248.4 min
+  368/498 days, batch 163s, session 251.1 min
+  372/498 days, batch 164s, session 253.8 min
+  376/498 days, batch 164s, session 256.6 min
+  380/498 days, batch 164s, session 259.3 min
+  384/498 days, batch 164s, session 262.1 min
+  388/498 days, batch 164s, session 264.8 min
+  392/498 days, batch 164s, session 267.5 min
+  396/498 days, batch 164s, session 270.3 min
+  400/498 days, batch 165s, session 273.0 min
+  404/498 days, batch 163s, session 275.7 min
+  408/498 days, batch 164s, session 278.5 min
+  412/498 days, batch 164s, session 281.2 min
+  416/498 days, batch 164s, session 283.9 min
+  420/498 days, batch 164s, session 286.7 min
+  424/498 days, batch 164s, session 289.4 min
+  428/498 days, batch 163s, session 292.1 min
+  432/498 days, batch 164s, session 294.9 min
+  436/498 days, batch 164s, session 297.6 min
+  440/498 days, batch 164s, session 300.3 min
+  444/498 days, batch 165s, session 303.1 min
+  448/498 days, batch 164s, session 305.8 min
+  452/498 days, batch 164s, session 308.5 min
+  456/498 days, batch 164s, session 311.3 min
+  460/498 days, batch 164s, session 314.0 min
+  464/498 days, batch 164s, session 316.7 min
+  468/498 days, batch 164s, session 319.5 min
+  472/498 days, batch 164s, session 322.2 min
+  476/498 days, batch 164s, session 324.9 min
+  480/498 days, batch 164s, session 327.7 min
+  484/498 days, batch 165s, session 330.4 min
+  488/498 days, batch 164s, session 333.2 min
+  492/498 days, batch 164s, session 335.9 min
+  496/498 days, batch 164s, session 338.6 min
+  498/498 days, batch 84s, session 340.0 min
+Kronos: 498 days, 340.0 min this session
+
+all (n=498)
+                   qlike  mse_log      n
+har_log           0.1100   0.2031  498.0
+kronos_zs         0.4586   1.5212  498.0
+kronos_zs_median  0.3869   1.2030  498.0
+  DM kronos_zs_vs_har_log_qlike: stat=12.56 p=0.0000
+  DM kronos_zs_vs_har_log_mse_log: stat=13.32 p=0.0000
+  DM kronos_zs_median_vs_har_log_qlike: stat=11.14 p=0.0000
+  DM kronos_zs_median_vs_har_log_mse_log: stat=11.67 p=0.0000
+
+overlap_with_pretraining (n=372)
+                   qlike  mse_log      n
+har_log           0.1123   0.2087  372.0
+kronos_zs         0.4373   1.4863  372.0
+kronos_zs_median  0.3702   1.1861  372.0
+  DM kronos_zs_vs_har_log_qlike: stat=9.75 p=0.0000
+  DM kronos_zs_vs_har_log_mse_log: stat=10.75 p=0.0000
+  DM kronos_zs_median_vs_har_log_qlike: stat=8.66 p=0.0000
+  DM kronos_zs_median_vs_har_log_mse_log: stat=9.40 p=0.0000
+
+after_pretraining (n=126)
+                   qlike  mse_log      n
+har_log           0.1034   0.1866  126.0
+kronos_zs         0.5214   1.6245  126.0
+kronos_zs_median  0.4363   1.2531  126.0
+  DM kronos_zs_vs_har_log_qlike: stat=8.72 p=0.0000
+  DM kronos_zs_vs_har_log_mse_log: stat=8.32 p=0.0000
+  DM kronos_zs_median_vs_har_log_qlike: stat=7.65 p=0.0000
+  DM kronos_zs_median_vs_har_log_mse_log: stat=7.45 p=0.0000
+run saved to /kaggle/working/kronos-cmaa/results/20261223T164832Z_kronos_zs_kronos-small_xauusd_val

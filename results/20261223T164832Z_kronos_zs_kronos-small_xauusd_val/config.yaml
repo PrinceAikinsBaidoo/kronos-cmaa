@@ -1,0 +1,40 @@
+data:
+  asset: XAUUSD
+  source: histdata_ascii_m1
+  interval: 5m
+  years:
+  - 2019
+  - 2020
+  - 2021
+  - 2022
+  - 2023
+  - 2024
+  - 2025
+  months_start: 2026-01
+  months_end: 2026-11
+  target:
+    name: daily_realized_variance
+    session: ny1700
+    bars_per_day: 276
+    min_bars_per_day: 262
+  splits:
+    train_start: '2019-01-01'
+    validation_start: '2023-01-01'
+    validation_end: '2024-12-31'
+    test_start: '2025-01-01'
+    kronos_pretrain_end: '2024-06-30'
+    test_end: '2026-11-30'
+  patch:
+    file: dukascopy_hf/XAUUSD/XAUUSD_1min_20080101_20260812.parquet
+    sha256: e9acb5b33d7a38520c6eeec9a60aa2b4ccd71fa1f59c83666b8381bf5d8cfb92
+    start: '2023-01-01'
+    end: '2023-12-31'
+kronos:
+  model: NeoQuasar/Kronos-small
+  max_context: 512
+  context: 512
+  n_paths: 16
+  T: 1.0
+  top_p: 1.0
+  days_per_batch: 4
+  seed: 20261223

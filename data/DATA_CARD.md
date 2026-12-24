@@ -96,7 +96,25 @@ Fixed 2026-12-24, before any embedding was computed (`configs/news.yaml`, embed 
 - **Input:** the cleaned headline only (no article body), at most 64 tokens. Headlines have a median of 11 words and a 99th percentile of 24, so truncation is rare; the count is reported.
 - **Output per headline:** the 768-d `[CLS]` vector of the last layer, which is what FinBERT's own sentiment head reads (stored as float16), and FinBERT's positive, negative and neutral probabilities.
 - **Daily windows:** each headline gets `available_at = seen_at + 15 min` and the trading day whose window `(origin(d-1), origin(d)]` contains it (`news/align.py`), using the price pipeline's daily calendars (hashes checked against this card). Days whose window overlaps the GDELT outage (2025-06-15 to 2025-07-01) are flagged `news_missing`.
-- **Files and hashes:** _filled after the run_.
+- **Run (2026-12-24):** local GTX 1660 Ti, torch 2.11.0+cu128, transformers 5.27.1, about 10 minutes for both assets. Manifests with every input and output hash: `data/processed/news_finbert_<asset>_manifest.json`.
+
+| Asset | File | SHA-256 |
+| --- | --- | --- |
+| BTCUSDT | news_finbert_btcusdt.parquet | e1fe8a8f23493221c82755994907cb6772e0855a7b473fe1021fc2b44551be3a |
+| BTCUSDT | news_finbert_btcusdt_cls.npy | df6925378a1117d12a702958a599c11e7e710e84c0a82afaad2f652b93ffa53e |
+| BTCUSDT | news_daily_btcusdt.parquet | a97c850f460364570b4a896fcc6d0fb1d670f77b5aca59b76ec45df8e69f532d |
+| XAUUSD | news_finbert_xauusd.parquet | f141b32710753acbfcccc97f579c6f6b1b1dbf59896a5b8fe0916a29cf6db7f7 |
+| XAUUSD | news_finbert_xauusd_cls.npy | bb61315c4fe9aaf762abf6e306635e0f9943b32f165cf453298ee840ef9153b6 |
+| XAUUSD | news_daily_xauusd.parquet | 48a0029919094ec7893a30970172a44a39a3e04d90c14f5c0caed38662ce7267 |
+
+- **Counts:** BTC 259,673 headlines (392 truncated at 64 tokens), gold 61,194 (47 truncated). Headlines after the last calendar day get no window: BTC 48 (seen on 2026-11-30), gold 510 (after gold data ends on 2026-11-13). `news_missing` days: BTC 17, gold 14.
+- **Checks on the real data:**
+  - Every headline's `available_at` is at or before its trading day's forecast origin (both assets).
+  - From 2019-09-23, 99.4% of BTC days and 99.3% of gold days have at least one headline.
+  - Timing behaves as expected. Net sentiment of day d's window correlates with the previous day's return (BTC 0.31, gold 0.43) but not with day d's own return (0.02, 0.00), so the window holds news about the past, not the forecast day.
+  - The log headline count correlates with the previous day's log RV (BTC 0.30, gold 0.25) and, more weakly, with day d's (0.10, 0.15). That is the predictive signal the news model has to add beyond HAR, and it is modest.
+  - FinBERT labels by highest probability: BTC 50% neutral, 26% positive, 24% negative; gold 32% neutral, 34% positive, 35% negative.
+- **Known residual:** about 574 BTC headlines (0.22%) are machine-written notices for minor coins that rules 2 and 3 do not catch ("Bitcoin Latinum", "Bitcoin Red", "... Price Down 7.9% Over Last Week"). Left in: too few to matter, and the rules were not changed after seeing the embeddings.
 
 ## Splits
 
@@ -125,3 +143,4 @@ Fixed 2026-12-24, before any embedding was computed (`configs/news.yaml`, embed 
 | 2026-12-24 | News source set to GDELT GKG 2.0 on BigQuery, with fixed headline filters, before any news was collected. | DOC API blocked; Alpaca free news has no history. |
 | 2026-12-24 | News snapshot collected (457,493 rows); coverage gaps and the outage rule recorded. | First news snapshot. |
 | 2026-12-24 | Five headline rules from a manual review (clean files changed: BTC 277,948 to 259,673, gold 66,427 to 61,194). Raw snapshot unchanged. | Off-topic and machine-written headlines; fixed before any model used the news. |
+| 2026-12-24 | FinBERT embeddings and daily news windows computed for both assets. | News input for CMAA. |

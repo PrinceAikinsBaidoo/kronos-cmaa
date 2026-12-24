@@ -101,10 +101,55 @@ def collect(cfg: dict, project: str) -> Path:
     if est > cap:
         raise SystemExit("estimate above the cap; not running")
     job = client.query(sql, job_config=bigquery.QueryJobConfig(maximum_bytes_billed=cap))
-    rows = job.result()
-    print(f"job {job.job_id}: {job.total_bytes_billed / 2**40:.3f} TiB billed, {rows.total_rows:,} rows; downloading",
-          flush=True)
-    df = rows.to_dataframe(create_bqstorage_client=False, progress_bar_type=None)
+    job.result()
+    return save_job(cfg, client, job, sql, out)
+
+
+def download(client, job, chunk: int = 25_000, tries: int = 6) -> pd.DataFrame:
+    """The job's result table in chunks, each retried, so a dropped connection loses one chunk."""
+    import time
+
+    table = client.get_table(job.destination)
+    parts = []
+    for start in range(0, table.num_rows, chunk):
+        for attempt in range(tries):
+            try:
+                parts.append(client.list_rows(table, start_index=start, max_results=chunk)
+                             .to_dataframe(create_bqstorage_client=False, progress_bar_type=None))
+                break
+            except Exception as e:  # network errors surface as several exception types
+                if attempt == tries - 1:
+                    raise
+                print(f"  rows {start}: {type(e).__name__}, retry {attempt + 1}", flush=True)
+                time.sleep(10 * (attempt + 1))
+        print(f"  {min(start + chunk, table.num_rows):,} / {table.num_rows:,} rows", flush=True)
+    df = pd.concat(parts, ignore_index=True)
+    if len(df) != table.num_rows:
+        raise RuntimeError(f"downloaded {len(df)} rows, table has {table.num_rows}")
+    return df
+
+
+def resume(cfg: dict, project: str, job_id: str) -> Path:
+    """Download a finished job's result without running (or billing) the query again."""
+    from google.cloud import bigquery
+
+    out = RAW / f"gkg_headlines_{cfg['start']}_{cfg['end']}.parquet"
+    if out.exists():
+        raise SystemExit(f"{out} exists; the snapshot is frozen.")
+    client = bigquery.Client(project=project)
+    job = client.get_job(job_id)
+    sql = query(cfg)
+    if job.query.strip() != sql.strip():
+        raise SystemExit("job SQL differs from the configured query")
+    if job.state != "DONE" or job.error_result:
+        raise SystemExit(f"job not usable: {job.state} {job.error_result}")
+    RAW.mkdir(parents=True, exist_ok=True)
+    return save_job(cfg, client, job, sql, out)
+
+
+def save_job(cfg: dict, client, job, sql: str, out: Path) -> Path:
+    print(f"job {job.job_id}: {job.total_bytes_billed / 2**40:.3f} TiB billed; downloading", flush=True)
+    df = download(client, job)
     df.to_parquet(out, index=False)
     (RAW / "query.sql").write_text(sql, encoding="utf-8")
     table = client.get_table(cfg["bigquery"]["table"])
@@ -162,16 +207,21 @@ def build(cfg: dict, asset: str) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["collect", "build"])
+    ap.add_argument("cmd", choices=["collect", "resume", "build"])
     ap.add_argument("cfg")
     ap.add_argument("asset", nargs="?")
     ap.add_argument("--project")
+    ap.add_argument("--job", help="for resume: id of the finished query job")
     a = ap.parse_args()
     cfg = yaml.safe_load(Path(a.cfg).read_text())
     if a.cmd == "collect":
         if not a.project:
             raise SystemExit("--project is required")
         collect(cfg, a.project)
+    elif a.cmd == "resume":
+        if not (a.project and a.job):
+            raise SystemExit("--project and --job are required")
+        resume(cfg, a.project, a.job)
     else:
         build(cfg, a.asset)
 

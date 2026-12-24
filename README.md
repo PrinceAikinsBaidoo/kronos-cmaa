@@ -40,7 +40,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] XAU/USD 1-min snapshot from HistData, hashed, clock verified against US releases (2026-12-23)
   - [x] 2023 gold gaps filled from pinned Dukascopy data that matches HistData exactly where both exist
   - [x] Gold trading-day (17:00 New York) RV target
-  - [ ] News collection, dedup, translation, timestamp alignment, cached embeddings
+  - [x] News: GDELT GKG headlines via BigQuery (2019-09-22 on), cleaned with reviewed rules, English only, aligned to each day's forecast time, FinBERT embeddings cached (see `data/DATA_CARD.md`)
 - [ ] **Phase 2:** Baselines on fixed walk-forward splits
   - [x] BTC: random walk, 22-day mean, log-HAR (validation 2023 to 2024)
   - [x] BTC: GARCH(1,1), GJR-GARCH, EGARCH with Student-t errors
@@ -50,7 +50,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Kronos plus linear head (calibrated Kronos): fixes the bias, adds nothing beyond HAR
   - [x] Linear probe on Kronos hidden states: modest, non-significant gain on BTC beyond HAR plus weekday; gold gain only inside pretraining
   - [x] HAR plus weekday baseline (new benchmark; large BTC gain, none for gold)
-  - [ ] HAR plus weekday plus news (needs the news data)
+  - [x] HAR plus weekday plus news: daily news summaries add almost nothing; the apparent BTC gain comes from the shorter training window
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
@@ -172,6 +172,42 @@ Reading:
 - **On top of HAR plus weekday, the state helps a little on BTC but not significantly.** QLIKE falls 11% overall and 10% after June 2024, with p = 0.24 and 0.10. That is a consistent direction on the clean post-cutoff days, but not evidence.
 - **On gold, the state's gain is confined to the pretraining period.** It is significant inside pretraining (p = 0.01) and absent after June 2024, where it is slightly worse. Combined with the zero-shot drop in correlation after the cutoff, this is the second sign that Kronos's gold representations benefit from having seen those years. In about 22% of gold days the penalty choice sat at the top of its grid, so the state was shrunk to almost nothing. That is reported as it is, without widening the grid after the fact.
 - **Implication for CMAA.** The frozen Kronos state carries at most a modest, uncertain amount of next-day volatility information beyond HAR plus weekday on BTC, and none detectable on gold outside pretraining. A CMAA gain would therefore have to come mostly from the news. The decisive comparisons are CMAA against HAR plus weekday plus news (no Kronos), and against `har_dow_probe`, evaluated on the clean 2025+ test period.
+
+### HAR plus weekday plus news
+
+Same 730 BTC and 498 gold validation days. News features for forecast day d come from day d's own news window, which holds only headlines available before day d's forecast time (`news/align.py`, `data/DATA_CARD.md`):
+- `abn_volume`: log(1 + headline count) minus its mean over the previous 22 windows (raw counts grow with GDELT's coverage, so the level mostly tracks time);
+- `mean_p_negative`, `mean_p_positive`: average FinBERT probabilities of the window's headlines;
+- `no_news`: no headline in the window.
+
+Models (OLS on log RV, refit before every forecast, as log-HAR):
+- `har_dow_news_vol` (volume), `har_dow_news_sent` (sentiment), `har_dow_news` (all four).
+- `har_dow_samewin`: HAR plus weekday with no news, fitted on exactly the news models' training days. News starts 2019-09-22, so with the 22-day volume baseline the news models train from 2019-10-15 (BTC) and 2019-10-23 (gold), while `har_dow` uses everything from January 2019. This control separates the effect of news from the effect of the shorter sample.
+- Gold only, `har_dow_news_nolocal`: all features rebuilt without the headlines flagged as local retail price listings (the ablation promised in the data card).
+
+Settings were fixed in `configs/har_news.yaml` before any result. Runs: `results/20261224T231236Z_har_news_btcusdt_val` and `results/20261224T231341Z_har_news_xauusd_val` (commit `48e751c`, clean tree). Tests (`tests/test_har_news.py`) check that with no news columns the code reproduces `har_dow` exactly, and that changing anything after a forecast's own news window leaves the forecast unchanged.
+
+QLIKE (lower is better):
+
+| Asset, period | n | HAR + weekday | same days, no news | + volume | + sentiment | + all news | + all news, no local listings |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| BTC, all | 730 | 0.3373 | 0.3334 | 0.3339 | **0.3326** | 0.3329 | |
+| BTC, after June 2024 | 184 | 0.1932 | 0.1882 | 0.1885 | **0.1875** | 0.1878 | |
+| Gold, all | 498 | 0.1107 | 0.1110 | 0.1108 | **0.1104** | **0.1104** | 0.1106 |
+| Gold, after June 2024 | 126 | 0.1020 | 0.1024 | 0.1028 | **0.1019** | 0.1023 | 0.1032 |
+
+Diebold-Mariano against the same-days control, which is the fair test of news:
+- **BTC, QLIKE:** no news model is significantly better (p = 0.22 to 0.69 in every period).
+- **BTC, log MSE:** sentiment helps a little and significantly (0.5% lower overall, p = 0.001; 1.2% after June 2024, p = 0.013). Volume alone is slightly worse (p = 0.03).
+- **Gold:** no gain on QLIKE anywhere (p > 0.6). On log MSE, adding news is worse, not better (sentiment +1.8%, p = 0.025). Dropping the local price listings changes nothing (QLIKE 0.1106 against 0.1104).
+
+Against `har_dow` itself, every BTC news model looks significantly better (QLIKE about 1.3% lower, p < 0.01). That gain is almost entirely the training window: the no-news control already gets 1.2 of those 1.3 points.
+
+Reading:
+- **Simple daily news summaries carry almost no volatility information beyond HAR plus weekday.** The only robust trace is a small log-MSE gain from FinBERT sentiment on BTC, which also holds after June 2024. Gold shows nothing. That matches the data card's check: a day's news mostly describes the previous day's move, which HAR already uses.
+- **The training window matters more than the news.** Dropping January to October 2019 from the training sample improves BTC by about as much as all the news features together. Two consequences, fixed now: every news model, CMAA included, is compared against HAR plus weekday fitted on the same training days (`har_dow_samewin` here), and the effect of the training window gets its own check before the test period.
+- **Implication for CMAA.** If the news helps, it has to come from what daily averages throw away: individual headlines, which stories matter, and rare event days. That is what an attention adapter over headline embeddings can test. The bar is `har_dow_samewin` and `har_dow_news_sent`, on the clean 2025+ test period. Modest expectations are justified: neither the Kronos state nor simple news features has beaten HAR plus weekday convincingly so far.
+- Nothing here was tuned after seeing results.
 
 ## Evaluation (fixed up front)
 

@@ -56,7 +56,21 @@ Fill this in as each snapshot is taken. Once a raw file is listed here, it is fr
 
 | Source | Coverage | Date range (UTC) | Articles (raw) | Articles (after dedup) | File | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
-| GDELT GKG 2.0 via BigQuery (`gdelt-bq.gdeltv2.gkg_partitioned`) | English web news, BTC and gold-price headlines | 2019-01-01 to 2026-11-30 | _filled after collection_ | | `data/raw/news/gdelt_gkg/` | |
+| GDELT GKG 2.0 via BigQuery, one query (job `e96c6eeb-71d1-41a6-903b-d58219eb4118`, 0.485 TiB billed, 2026-12-24) | Both assets, English | 2019-09-22 to 2026-11-30 (see gaps) | 457,493 rows | | `data/raw/news/gdelt_gkg/gkg_headlines_2019-01-01_2026-11-30.parquet` | 421b2555d7619fb0e07a256a102b661c01edcb112f8cf3c92c250b5ef79659f5 |
+| BTC/USDT subset | URL or headline match | 2019-09-22 to 2026-11-30 | 376,511 | 277,948 (269,620 with headline match) | `data/processed/news_gdelt_btcusdt_clean.parquet` | 34ac78968fb99ae670e79cd2d8a6ee0e8130b7e8ebf841a585853cfdb19c5a63 |
+| XAU/USD subset | URL or headline match | 2019-09-22 to 2026-11-30 | 81,701 | 66,427 (62,435 with headline match) | `data/processed/news_gdelt_xauusd_clean.parquet` | a3c5f5133d75289a47336db11aa4b7255952c3cb9ed51bbea8ea76fa889e79f2 |
+
+Per-asset tables before cleaning: `news_gdelt_btcusdt_raw.parquet` 03b92dbc32db81203d8197535fa8a6ca013e928dc646204d0f98a730bdc9484d, `news_gdelt_xauusd_raw.parquet` 2222beb31de04899a9f462c4636e5ae04486fb9da01b5d2c5596770ad88d8cb7 (both rebuilt from the snapshot by `news/gkg_bq.py build`).
+
+Raw snapshot files: `query.sql` (sha256 9bd8ab17c45e0036b76d476114eaf232944afb8da6a948383b876c62b36d0020) and `MANIFEST.json` (job record, bytes billed, row count, file hash), both in `data/raw/news/gdelt_gkg/`.
+
+Cleaning removed, BTC / gold: 1,571 / 365 short or non-Latin headlines, 4,819 / 1,212 repeated URLs, 92,173 / 13,697 syndicated repeats within 72 hours.
+
+Clean headlines with a headline match, per year (BTC / gold): 2019 (from Sep 22) 6,314 / 2,017; 2020 19,455 / 8,885; 2021 39,922 / 7,095; 2022 25,236 / 6,608; 2023 48,976 / 9,817; 2024 64,901 / 9,833; 2025 39,229 / 10,020; 2026 (to Nov 30) 25,587 / 8,160. Median per day from 2020: BTC 51 to 145, gold 20 to 28. Largest BTC source is the aggregator biztoc.com (17% of headlines); largest gold sources are fxstreet.com, indiatimes.com and dailyfx.com.
+
+**Gaps (checked in BigQuery on 2026-12-24, both on GDELT's side):**
+- **No headlines before 2019-09-22.** GKG rows exist (about 480,000 a day) but `Extras` carries no `PAGE_TITLE` before that date. News-based training therefore starts 2019-09-22; price-only models keep 2019-01-01.
+- **2025-06-15 to 2025-07-01 (17 days, test period): no GKG rows at all** (a GDELT outage). Rule fixed now, before any test result: these days get an empty news window and are flagged `news_missing`; test results are reported on all days and, separately, without the windows that overlap the outage.
 
 Fixed before collection (2026-12-24):
 - **Source.** GDELT's GKG 2.0 table on Google BigQuery, one query for both assets. The DOC 2.0 API was the first plan, but it rate-limited and then blocked this machine (HTTP 429 on 2026-12-23 and 2026-12-24) and the full period would have needed many thousands of requests. Alpaca's free news API was also checked and has no usable history (only 2026 articles from one provider, none for bitcoin). The exact SQL, BigQuery job id and bytes billed are stored with the snapshot. The GKG table is append-only, so re-running the stored SQL should return the same rows.
@@ -97,3 +111,4 @@ Fixed before collection (2026-12-24):
 | 2026-12-23 | Added XAU/USD and the `session` option (trading days). BTC daily file regenerated and byte-identical. | Gold does not trade around the clock. |
 | 2026-12-23 | Filled HistData's missing 2023 minutes from pinned Dukascopy data (gold 5-min and daily file hashes changed). Target definition unchanged. | 119 validation days were unusable; rescaling would bias RV. |
 | 2026-12-24 | News source set to GDELT GKG 2.0 on BigQuery, with fixed headline filters, before any news was collected. | DOC API blocked; Alpaca free news has no history. |
+| 2026-12-24 | News snapshot collected (457,493 rows); coverage gaps and the outage rule recorded. | First news snapshot. |

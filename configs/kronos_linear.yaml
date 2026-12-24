@@ -1,0 +1,7 @@
+# Calibrated Kronos baselines (src/kronos_cmaa/baselines/kronos_linear.py).
+# Fixed before any calibrated result was computed (2026-12-24).
+min_train: 100        # evaluation days used as warm-up before the first scored forecast
+feature: kronos_zs    # the path-mean RV, the primary zero-shot forecast
+kronos_runs:          # zero-shot run folders whose forecasts are calibrated
+  BTCUSDT: results/20261223T164832Z_kronos_zs_kronos-small_btcusdt_val
+  XAUUSD: results/20261223T164832Z_kronos_zs_kronos-small_xauusd_val

@@ -57,16 +57,25 @@ Fill this in as each snapshot is taken. Once a raw file is listed here, it is fr
 | Source | Coverage | Date range (UTC) | Articles (raw) | Articles (after dedup) | File | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
 | GDELT GKG 2.0 via BigQuery, one query (job `e96c6eeb-71d1-41a6-903b-d58219eb4118`, 0.485 TiB billed, 2026-12-24) | Both assets, English | 2019-09-22 to 2026-11-30 (see gaps) | 457,493 rows | | `data/raw/news/gdelt_gkg/gkg_headlines_2019-01-01_2026-11-30.parquet` | 421b2555d7619fb0e07a256a102b661c01edcb112f8cf3c92c250b5ef79659f5 |
-| BTC/USDT subset | URL or headline match | 2019-09-22 to 2026-11-30 | 376,511 | 277,948 (269,620 with headline match) | `data/processed/news_gdelt_btcusdt_clean.parquet` | 34ac78968fb99ae670e79cd2d8a6ee0e8130b7e8ebf841a585853cfdb19c5a63 |
-| XAU/USD subset | URL or headline match | 2019-09-22 to 2026-11-30 | 81,701 | 66,427 (62,435 with headline match) | `data/processed/news_gdelt_xauusd_clean.parquet` | a3c5f5133d75289a47336db11aa4b7255952c3cb9ed51bbea8ea76fa889e79f2 |
+| BTC/USDT subset | URL or headline match | 2019-09-22 to 2026-11-30 | 376,511 | 259,673 | `data/processed/news_gdelt_btcusdt_clean.parquet` | 6bb802dedc7adc0094415a32562df6ccb40647f4fe95f13f839bd8858b2021bc |
+| XAU/USD subset | URL or headline match | 2019-09-22 to 2026-11-30 | 81,701 | 61,194 (15,326 flagged as local price listings) | `data/processed/news_gdelt_xauusd_clean.parquet` | 2097d9a4b86b491d602c5d790353102170b6da2471448144098683031bc16d6f |
 
 Per-asset tables before cleaning: `news_gdelt_btcusdt_raw.parquet` 03b92dbc32db81203d8197535fa8a6ca013e928dc646204d0f98a730bdc9484d, `news_gdelt_xauusd_raw.parquet` 2222beb31de04899a9f462c4636e5ae04486fb9da01b5d2c5596770ad88d8cb7 (both rebuilt from the snapshot by `news/gkg_bq.py build`).
 
 Raw snapshot files: `query.sql` (sha256 9bd8ab17c45e0036b76d476114eaf232944afb8da6a948383b876c62b36d0020) and `MANIFEST.json` (job record, bytes billed, row count, file hash), both in `data/raw/news/gdelt_gkg/`.
 
-Cleaning removed, BTC / gold: 1,571 / 365 short or non-Latin headlines, 4,819 / 1,212 repeated URLs, 92,173 / 13,697 syndicated repeats within 72 hours.
+Cleaning, BTC / gold (in order): 5,316 / 2,289 trailing site names stripped; 1,567 / 361 short or non-Latin headlines dropped; 19,731 / 4,465 dropped because the headline does not mention the asset (URL-only matches, and for BTC other coins named "Bitcoin ..."); 829 / 927 dropped by the asset's pattern (BTC machine-written price notices, gold "bullion van" crime stories); 4,638 / 1,064 repeated URLs; 90,073 / 13,690 syndicated repeats within 72 hours.
 
-Clean headlines with a headline match, per year (BTC / gold): 2019 (from Sep 22) 6,314 / 2,017; 2020 19,455 / 8,885; 2021 39,922 / 7,095; 2022 25,236 / 6,608; 2023 48,976 / 9,817; 2024 64,901 / 9,833; 2025 39,229 / 10,020; 2026 (to Nov 30) 25,587 / 8,160. Median per day from 2020: BTC 51 to 145, gold 20 to 28. Largest BTC source is the aggregator biztoc.com (17% of headlines); largest gold sources are fxstreet.com, indiatimes.com and dailyfx.com.
+Clean headlines per year (BTC / gold): 2019 (from Sep 22) 5,899 / 1,929; 2020 18,669 / 8,765; 2021 39,374 / 6,817; 2022 24,883 / 6,409; 2023 45,819 / 9,623; 2024 61,201 / 9,749; 2025 38,655 / 9,944; 2026 (to Nov 30) 25,173 / 7,958. Median per day from 2020: BTC 81, gold 24. Largest BTC source is the aggregator biztoc.com (about 17%); largest gold sources are fxstreet.com, indiatimes.com and dailyfx.com.
+
+**Headline review (2026-12-24, before any model used the news).** 60 random headlines per asset were read and each problem was then counted over the full set. Five rules came out of it, all in `configs/news.yaml` (clean section) and tested on real headlines in `tests/test_news_rules.py`:
+1. Keep only headlines that mention the asset. URL-only matches (BTC 3%, gold 6%) were mostly off-topic.
+2. BTC: other coins named "Bitcoin ..." (Bitcoin Cash, SV, Gold, Diamond, Private, Wrapped Bitcoin and others) are removed before testing for bitcoin/btc, so a headline about only those coins is dropped and one that also names bitcoin is kept.
+3. BTC: machine-written price notices ("... Price Reaches $X on Top Exchanges", "Trading 0.2% Higher Over Last Week", "1-Day Volume of ...") are dropped; they restate past prices.
+4. Gold: "bullion van" crime stories (Ghana, Nigeria) are dropped.
+5. A trailing " | Site Name" is stripped when at least 4 words remain.
+
+Gold local retail price listings ("Gold price increases Rs 150 per tola", "Gold prices in Dubai today") are kept but flagged `local_price_listing` (25% of gold headlines). They are legitimate and available before the forecast, but mostly restate moves already in the global price. The main model uses them; one ablation removes them. Timing was checked against known events: the busiest BTC days are the spot ETF approval (2024-01-10 and 11), the first close above $100,000 (2024-12-05) and the March 2024 record, and the first "SEC approves spot bitcoin ETF" headline appears at 21:45 UTC on 2024-01-09, matching the false SEC post that evening.
 
 **Gaps (checked in BigQuery on 2026-12-24, both on GDELT's side):**
 - **No headlines before 2019-09-22.** GKG rows exist (about 480,000 a day) but `Extras` carries no `PAGE_TITLE` before that date. News-based training therefore starts 2019-09-22; price-only models keep 2019-01-01.
@@ -112,3 +121,4 @@ Fixed before collection (2026-12-24):
 | 2026-12-23 | Filled HistData's missing 2023 minutes from pinned Dukascopy data (gold 5-min and daily file hashes changed). Target definition unchanged. | 119 validation days were unusable; rescaling would bias RV. |
 | 2026-12-24 | News source set to GDELT GKG 2.0 on BigQuery, with fixed headline filters, before any news was collected. | DOC API blocked; Alpaca free news has no history. |
 | 2026-12-24 | News snapshot collected (457,493 rows); coverage gaps and the outage rule recorded. | First news snapshot. |
+| 2026-12-24 | Five headline rules from a manual review (clean files changed: BTC 277,948 to 259,673, gold 66,427 to 61,194). Raw snapshot unchanged. | Off-topic and machine-written headlines; fixed before any model used the news. |

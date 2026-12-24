@@ -42,6 +42,24 @@ collect:
 clean:
   min_title_words: 4
   dedup_hours: 72               # same normalised headline within this span = one story (keep first)
+  # Rules below were fixed on 2026-12-24 from a review of random headlines, before any
+  # model used the news (see data/DATA_CARD.md, "Headline review").
+  strip_site_suffix: true       # drop a trailing " | Site Name" when 4+ words remain
+  require_title_match: true     # URL-only matches were mostly off-topic
+  rules:
+    BTCUSDT:
+      # Other coins with "bitcoin" in their name. These phrases are removed before the
+      # headline is tested for bitcoin/btc, so "Bitcoin Cash slumps" no longer matches but
+      # "Bitcoin and Bitcoin Cash rally" still does.
+      exclude_phrases: '(?i)\b(?:bitcoin (?:cash|sv|gold|diamond|private|additional|plus|bep2|standard hashrate token)|wrapped bitcoin|smart bitcoin|huobi btc)\b'
+      # Machine-written price notices, which only restate past prices.
+      drop: '(?i)\bon (?:top|major) exchanges\b|\btrading [\d.]+% (?:higher|lower|down|up) (?:over (?:the )?last (?:week|day|\d+ days)|this week|today)\b|\bmarket cap(?:italization)? (?:hits|reaches|tops|achieves) \$[\d.,]+(?: (?:thousand|million|billion))?\s*\(\w+\)|\b(?:1|one)[- ]day (?:trading )?volume\b|\bself reported market cap\b|\bprice (?:down|up) [\d.]+% (?:this week|over the last|today)\b'
+    XAUUSD:
+      drop: '(?i)\bbullion vans?\b|\bbullion (?:van )?robber'
+      # Kept, but flagged for an ablation: local retail price listings that mostly
+      # restate moves already seen in the global price.
+      flag:
+        local_price_listing: '(?i)\b(?:tola|carat|karat|\d{2}k|per 10 ?g(?:ram)?s?|10 grams?|rs\.? ?[\d,]+|dh ?[\d.]+|aed|in your city|today in (?:india|pakistan|dubai|uae|kuwait|saudi|qatar|doha|jordan))\b|\bgold (?:rate|prices?) (?:in|today in) (?:india|pakistan|dubai|uae|kuwait|saudi arabia|qatar|doha|jordan|egypt|oman|bahrain|nepal|bangladesh|sri lanka)\b|\bgold prices? in (?:dubai|doha|jordan|kuwait|pakistan|india|uae|saudi arabia|qatar|oman|bahrain)\b'
 
 align:
   # GDELT records the 15-minute crawl in which it first saw an article, and publishes that

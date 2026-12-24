@@ -13,7 +13,14 @@ Steps, in order, each counted in the printed report:
      string or fragment, no trailing slash, no AMP suffix). The first sighting is kept.
   4. Syndicated duplicates: the same normalised headline (letters and digits only, lower
      case) within `dedup_hours` of the first sighting. The first sighting is kept.
-  5. Flag whether the headline itself mentions the asset (`title_match`).
+  5. Flag whether the headline itself mentions the asset (`title_match`), after removing
+     the asset's `exclude_phrases` (other coins with "bitcoin" in their name).
+
+Optional `rules` (configs/news.yaml, clean section) add, before deduplication:
+  - strip a trailing " | Site Name" (strip_site_suffix);
+  - drop headlines that do not mention the asset (require_title_match);
+  - drop headlines matching the asset's `drop` pattern;
+  - add a boolean column per `flag` pattern (kept, for ablations).
 """
 
 from __future__ import annotations
@@ -56,21 +63,53 @@ def canonical_url(u: str) -> str:
     return f"{host}{path}".lower()
 
 
+_SITE_SUFFIX = re.compile(r"\s+\|\s+[^|]{2,60}$")
+
+
+def strip_site_suffix(t: str) -> str:
+    out = _SITE_SUFFIX.sub("", t)
+    return out if len(out.split()) >= 4 else t
+
+
 def latin_share(t: str) -> float:
     letters = [ch for ch in t if ch.isalpha()]
     return sum(ch.isascii() for ch in letters) / len(letters) if letters else 0.0
 
 
-def clean(df: pd.DataFrame, title_keywords: list[str], min_words: int, dedup_hours: float) -> tuple[pd.DataFrame, dict]:
-    """df: url, title, seen_at (UTC), domain, ... sorted or not. Returns kept rows and counts."""
+def clean(df: pd.DataFrame, title_keywords: list[str], min_words: int, dedup_hours: float,
+          rules: dict | None = None) -> tuple[pd.DataFrame, dict]:
+    """df: url, title, seen_at (UTC), domain, ... sorted or not. Returns kept rows and counts.
+
+    rules: {strip_site_suffix, require_title_match, exclude_phrases, drop, flag}, all optional.
+    """
+    rules = rules or {}
     report = {"raw": len(df)}
     df = df.sort_values(["seen_at", "url"], kind="stable").copy()
     df["title_raw"] = df["title"]
     df["title"] = df["title"].map(normalise_title)
+    if rules.get("strip_site_suffix"):
+        stripped = df["title"].map(strip_site_suffix)
+        report["site_suffix_stripped"] = int((stripped != df["title"]).sum())
+        df["title"] = stripped
 
     ok = (df["title"].str.split().str.len() >= min_words) & (df["title"].map(latin_share) >= 0.9)
     report["dropped_short_or_non_latin"] = int((~ok).sum())
     df = df[ok]
+
+    pat = re.compile(r"\b(?:" + "|".join(map(re.escape, title_keywords)) + r")\b", re.IGNORECASE)
+    tested = df["title"]
+    if rules.get("exclude_phrases"):
+        tested = tested.str.replace(rules["exclude_phrases"], " ", regex=True)
+    df["title_match"] = tested.str.contains(pat)
+    if rules.get("require_title_match"):
+        report["dropped_no_title_match"] = int((~df["title_match"]).sum())
+        df = df[df["title_match"]]
+    if rules.get("drop"):
+        bad = df["title"].str.contains(rules["drop"], regex=True)
+        report["dropped_by_pattern"] = int(bad.sum())
+        df = df[~bad]
+    for name, fpat in (rules.get("flag") or {}).items():
+        df[name] = df["title"].str.contains(fpat, regex=True)
 
     df["url_key"] = df["url"].map(canonical_url)
     dup = df["url_key"].duplicated(keep="first")
@@ -88,14 +127,14 @@ def clean(df: pd.DataFrame, title_keywords: list[str], min_words: int, dedup_hou
         else:
             keep.append(True)
             last_kept[k] = t
-    keep = pd.Series(keep, index=df.index)
+    keep = pd.Series(keep, index=df.index, dtype=bool)
     report["dropped_syndicated"] = int((~keep).sum())
     df = df[keep]
 
-    pat = re.compile(r"\b(?:" + "|".join(map(re.escape, title_keywords)) + r")\b", re.IGNORECASE)
-    df["title_match"] = df["title"].str.contains(pat)
     report["kept"] = len(df)
     report["kept_title_match"] = int(df["title_match"].sum())
+    for name in (rules.get("flag") or {}):
+        report[f"flagged_{name}"] = int(df[name].sum())
     return df.reset_index(drop=True), report
 
 
@@ -104,7 +143,10 @@ def main(argv: list[str]) -> None:
     asset = argv[2]
     raw = pd.read_parquet(DATA_PROCESSED / f"news_gdelt_{asset.lower()}_raw.parquet")
     c = cfg["clean"]
-    out, rep = clean(raw, cfg["title_keywords"][asset], c["min_title_words"], c["dedup_hours"])
+    rules = {"strip_site_suffix": c.get("strip_site_suffix", False),
+             "require_title_match": c.get("require_title_match", False),
+             **(c.get("rules") or {}).get(asset, {})}
+    out, rep = clean(raw, cfg["title_keywords"][asset], c["min_title_words"], c["dedup_hours"], rules)
     path = DATA_PROCESSED / f"news_gdelt_{asset.lower()}_clean.parquet"
     out.to_parquet(path, index=False)
     print(asset, rep)

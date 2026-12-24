@@ -3,6 +3,10 @@
 Specs (log RV target, level forecast exp(mu + s^2 / 2) as in log-HAR):
     probe      log RV_t = a + H_t b                (ridge on b)
     har_probe  log RV_t = a + HAR(t-1) g + H_t b   (HAR terms unpenalized, ridge on b)
+    har_dow_probe  as har_probe plus unpenalized day-of-week indicators of day t. Added after
+               the first probe run showed that BTC's gain over log-HAR was mostly weekday
+               seasonality (Kronos sees bar timestamps); it asks whether H adds anything
+               beyond HAR plus weekday.
 
 H_t is the Kronos state at day t's origin (kronos_states.py), standardized on the training
 rows. Training rows for a forecast of day t are all days s < t with a state, complete HAR
@@ -21,9 +25,9 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from kronos_cmaa.baselines.har import har_features
+from kronos_cmaa.baselines.har import har_features, weekday_dummies
 
-SPECS = ("probe", "har_probe")
+SPECS = ("probe", "har_probe", "har_dow_probe")
 
 
 def design(daily: pd.DataFrame, states: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
@@ -66,6 +70,12 @@ def forecast_probe(daily: pd.DataFrame, states: pd.DataFrame, dates: pd.Datetime
         H = (H - mu_h) / sd_h
         ones = np.ones((len(tr), 1))
         Z = ones if spec == "probe" else np.column_stack([ones, har.loc[tr].to_numpy()])
+        z_t = np.ones(1) if spec == "probe" else np.r_[1.0, har.loc[t].to_numpy(dtype=np.float64)]
+        if spec == "har_dow_probe":
+            Z = np.column_stack([Z, weekday_dummies(tr).to_numpy()])
+            z_t = np.r_[z_t, weekday_dummies(pd.DatetimeIndex([t])).to_numpy()[0]]
+            keep = np.any(Z != 0, axis=0)  # weekdays that never occur (gold weekends)
+            Z, z_t = Z[:, keep], z_t[keep]
         y = y_all.loc[tr].to_numpy()
         n_fit = int(round(len(tr) * (1 - holdout_frac)))
         n = len(tr)
@@ -81,7 +91,6 @@ def forecast_probe(daily: pd.DataFrame, states: pd.DataFrame, dates: pd.Datetime
 
         g, b = _Ridge(Z, H, y).coef(lam_grid[best] * n)
         h_t = (states.loc[t].to_numpy(dtype=np.float64) - mu_h) / sd_h
-        z_t = np.ones(1) if spec == "probe" else np.r_[1.0, har.loc[t].to_numpy(dtype=np.float64)]
         mu = float(z_t @ g + h_t @ b)
         preds[t] = float(np.exp(mu + s2 / 2))
         info[t] = {"mu": mu, "lam_rel": float(lam_grid[best]), "grid_index": best, "holdout_mse": s2, "n_train": n,

@@ -28,6 +28,7 @@ FORECASTERS = {
     "naive": forecast_naive,
     "mean22": forecast_rolling_mean,
     "har": forecast_har_log,
+    "har_weekday": partial(forecast_har_log, weekday=True),
     **{s: partial(forecast_garch, spec=s, min_train=200) for s in SPECS},
 }
 

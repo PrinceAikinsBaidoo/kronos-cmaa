@@ -23,8 +23,20 @@ import yaml  # noqa: E402
 from kronos_cmaa import DATA_PROCESSED, PROJECT_ROOT
 from kronos_cmaa.baselines.har import forecast_har_log
 from kronos_cmaa.baselines.kronos_probe import SPECS, forecast_probe_parallel
-from kronos_cmaa.run_kronos_zs import evaluate
+from kronos_cmaa.evaluation import diebold_mariano, mse_log, qlike  # noqa: E402
+from kronos_cmaa.run_kronos_zs import evaluate as _evaluate
 from kronos_cmaa.runlog import save_metrics, save_predictions, start_run
+
+
+def evaluate(rv: pd.Series, fc: dict[str, pd.Series]) -> dict:
+    """Everything against log-HAR, plus the HAR-based probes against HAR plus weekday."""
+    out = _evaluate(rv, fc)
+    for m in ["har_probe", "har_dow_probe"]:
+        for name, loss in [("qlike", qlike), ("mse_log", mse_log)]:
+            la = loss(rv.to_numpy(), fc[m].loc[rv.index].to_numpy())
+            lb = loss(rv.to_numpy(), fc["har_dow"].loc[rv.index].to_numpy())
+            out["diebold_mariano"][f"{m}_vs_har_dow_{name}"] = diebold_mariano(la, lb)
+    return out
 
 
 def main() -> None:
@@ -61,7 +73,8 @@ def main() -> None:
 
     grid = 10.0 ** np.arange(pcfg["lam_log10_min"], pcfg["lam_log10_max"] + 1e-9, pcfg["lam_log10_step"])
     run = start_run(f"kronos_probe_{asset.lower()}_val", {"data": dcfg, "probe": pcfg}, inputs=[rv_path, st_path, zs_path])
-    fc = {"har_log": forecast_har_log(daily, dates), "kronos_zs": zs["kronos_zs"]}
+    fc = {"har_log": forecast_har_log(daily, dates), "har_dow": forecast_har_log(daily, dates, weekday=True),
+          "kronos_zs": zs["kronos_zs"]}
     info = {}
     for spec in SPECS:
         fc[spec] = forecast_probe_parallel(daily, states, dates, spec, workers=a.workers, lam_grid=grid, holdout_frac=pcfg["holdout_frac"],

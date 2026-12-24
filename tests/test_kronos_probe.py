@@ -99,3 +99,31 @@ def test_parallel_matches_serial():
     assert b.index.equals(dates) and b.attrs["info"].index.equals(dates)
     np.testing.assert_allclose(b.to_numpy(), a.to_numpy(), rtol=1e-12)
     np.testing.assert_allclose(b.attrs["info"].to_numpy(), a.attrs["info"].to_numpy(), rtol=1e-12)
+
+
+def test_weekday_terms_use_the_target_day():
+    """HAR plus weekday, and the probe built on it, must pick up an exact weekend effect."""
+    from kronos_cmaa.baselines.har import forecast_har_log
+    daily, states = _data()
+    d = daily.copy()
+    weekend = d.index.day_of_week >= 5
+    d.loc[weekend, "log_rv"] -= 2.0
+    d["rv"] = np.exp(d["log_rv"])
+    sat = d.index[(d.index.day_of_week == 5) & (np.arange(len(d)) > 380)][0]
+    fri = sat - pd.Timedelta(days=1)
+    for f in [lambda t: forecast_har_log(d, pd.DatetimeIndex([t]), weekday=True).iloc[0],
+              lambda t: forecast_probe(d, states, pd.DatetimeIndex([t]), "har_dow_probe", lam_grid=GRID).iloc[0]]:
+        ratio = f(sat) / f(fri)
+        assert 0.05 < ratio < 0.3  # about exp(-2), against about 1 without the weekday terms
+
+
+def test_weekday_har_with_missing_weekends():
+    """Gold has no weekend days: the unused weekday columns must not break either model."""
+    daily, states = _data(tz=None)
+    keep = daily.index.day_of_week < 5
+    daily, states = daily[keep], states[keep]
+    from kronos_cmaa.baselines.har import forecast_har_log
+    t = pd.DatetimeIndex([daily.index[-1]])
+    a = forecast_har_log(daily, t, weekday=True).iloc[0]
+    b = forecast_probe(daily, states, t, "har_dow_probe", lam_grid=GRID).iloc[0]
+    assert np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0

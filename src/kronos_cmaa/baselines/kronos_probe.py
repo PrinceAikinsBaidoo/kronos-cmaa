@@ -89,3 +89,26 @@ def forecast_probe(daily: pd.DataFrame, states: pd.DataFrame, dates: pd.Datetime
     out = pd.Series(preds)
     out.attrs["info"] = pd.DataFrame.from_dict(info, orient="index")
     return out
+
+
+def forecast_probe_parallel(daily: pd.DataFrame, states: pd.DataFrame, dates: pd.DatetimeIndex, spec: str, *,
+                            workers: int, **kw) -> pd.Series:
+    """forecast_probe with the forecast days split across processes. Each day is fitted on its
+    own, so the result is identical to the serial version (tested)."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    if workers <= 1:
+        return forecast_probe(daily, states, dates, spec, **kw)
+    chunks = [c for c in np.array_split(np.arange(len(dates)), workers) if len(c)]
+    with ProcessPoolExecutor(max_workers=len(chunks)) as ex:
+        parts = list(ex.map(_run_chunk, [(daily, states, dates[c], spec, kw) for c in chunks]))
+    out = pd.concat([p for p, _ in parts])
+    out.attrs["info"] = pd.concat([i for _, i in parts])
+    return out
+
+
+def _run_chunk(args):
+    daily, states, dates, spec, kw = args
+    f = forecast_probe(daily, states, dates, spec, **kw)
+    info = f.attrs.pop("info")  # pandas would try to compare attrs when concatenating
+    return f, info

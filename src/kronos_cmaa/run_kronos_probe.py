@@ -1,30 +1,40 @@
 """Linear probe on Kronos hidden states, validation period, scored against log-HAR.
 
 Usage:
-    python -m kronos_cmaa.run_kronos_probe configs/data_btc.yaml configs/kronos_probe.yaml
+    python -m kronos_cmaa.run_kronos_probe configs/data_btc.yaml configs/kronos_probe.yaml [--workers 8]
 
 Reads saved states (run_kronos_states.py) and the zero-shot run (for reference). No GPU.
 """
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
+import os
 
-import numpy as np
-import pandas as pd
-import yaml
+# One BLAS thread per process; the forecast days are spread over processes instead.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
+import argparse  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import yaml  # noqa: E402
 
 from kronos_cmaa import DATA_PROCESSED, PROJECT_ROOT
 from kronos_cmaa.baselines.har import forecast_har_log
-from kronos_cmaa.baselines.kronos_probe import SPECS, forecast_probe
+from kronos_cmaa.baselines.kronos_probe import SPECS, forecast_probe_parallel
 from kronos_cmaa.run_kronos_zs import evaluate
 from kronos_cmaa.runlog import save_metrics, save_predictions, start_run
 
 
-def main(argv: list[str]) -> None:
-    dcfg = yaml.safe_load(Path(argv[1]).read_text())
-    pcfg = yaml.safe_load(Path(argv[2]).read_text())
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("data_cfg")
+    ap.add_argument("probe_cfg")
+    ap.add_argument("--workers", type=int, default=8, help="processes; does not change the results")
+    a = ap.parse_args()
+    dcfg = yaml.safe_load(Path(a.data_cfg).read_text())
+    pcfg = yaml.safe_load(Path(a.probe_cfg).read_text())
     sp, asset = dcfg["splits"], dcfg["asset"]
     rv_path = DATA_PROCESSED / f"{asset.lower()}_daily_rv.parquet"
     st_dir = PROJECT_ROOT / pcfg["states_runs"][asset]
@@ -54,7 +64,7 @@ def main(argv: list[str]) -> None:
     fc = {"har_log": forecast_har_log(daily, dates), "kronos_zs": zs["kronos_zs"]}
     info = {}
     for spec in SPECS:
-        fc[spec] = forecast_probe(daily, states, dates, spec, lam_grid=grid, holdout_frac=pcfg["holdout_frac"],
+        fc[spec] = forecast_probe_parallel(daily, states, dates, spec, workers=a.workers, lam_grid=grid, holdout_frac=pcfg["holdout_frac"],
                                   min_train=pcfg["min_train"])
         info[spec] = fc[spec].attrs["info"]
     if not np.allclose(fc["har_log"].to_numpy(), zs["har_log"].to_numpy(), rtol=1e-10):
@@ -88,4 +98,4 @@ def main(argv: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    main()

@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from kronos_cmaa.baselines.har import forecast_har_log, har_features
-from kronos_cmaa.baselines.kronos_probe import SPECS, forecast_probe
+from kronos_cmaa.baselines.kronos_probe import SPECS, forecast_probe, forecast_probe_parallel
 
 GRID = 10.0 ** np.arange(-4, 2.5, 0.5)
 
@@ -89,3 +89,13 @@ def test_recovers_exact_linear_signal():
     t = d.index[-1]
     f = forecast_probe(d, states, pd.DatetimeIndex([t]), "probe", lam_grid=np.array([1e-10]))
     assert f.attrs["info"].iloc[0]["mu"] == pytest.approx(d.loc[t, "log_rv"], abs=1e-6)
+
+
+def test_parallel_matches_serial():
+    daily, states = _data()
+    dates = daily.index[370:380]
+    a = forecast_probe(daily, states, dates, "har_probe", lam_grid=GRID)
+    b = forecast_probe_parallel(daily, states, dates, "har_probe", workers=3, lam_grid=GRID)
+    assert b.index.equals(dates) and b.attrs["info"].index.equals(dates)
+    np.testing.assert_allclose(b.to_numpy(), a.to_numpy(), rtol=1e-12)
+    np.testing.assert_allclose(b.attrs["info"].to_numpy(), a.attrs["info"].to_numpy(), rtol=1e-12)

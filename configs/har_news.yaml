@@ -1,0 +1,18 @@
+# HAR plus weekday plus news (src/kronos_cmaa/baselines/har_news.py), validation only.
+# Fixed 2026-12-24, before any HAR-plus-news result was computed.
+#
+# Every feature for forecast day d comes from day d's news window, (origin(d-1), origin(d)],
+# which holds only headlines available before day d's forecast time (news/align.py).
+min_train: 250
+volume_window: 22            # abnormal volume = log(1 + count_d) minus its mean over the previous 22 days
+# Training rows for the news models start once news exists and the volume baseline is full:
+# headlines start 2019-09-22 (data/DATA_CARD.md), plus volume_window days.
+news_start: "2019-09-23"
+specs:
+  har_dow_samewin: []                                   # benchmark refit on the news models' training days
+  har_dow_news_vol: [abn_volume, no_news]
+  har_dow_news_sent: [mean_p_negative, mean_p_positive, no_news]
+  har_dow_news: [abn_volume, mean_p_negative, mean_p_positive, no_news]
+# Gold only: the ablation promised in data/DATA_CARD.md, all news features computed without
+# headlines flagged local_price_listing.
+gold_ablation: har_dow_news_nolocal

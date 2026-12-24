@@ -91,9 +91,12 @@ Fixed before collection (2026-12-24):
 
 ## Embeddings
 
-- Model: _FinBERT checkpoint name and version_
-- Input: _headline only, or headline plus body; truncation length_
-- Cache file and hash: _path, SHA-256_
+Fixed 2026-12-24, before any embedding was computed (`configs/news.yaml`, embed section; code `news/embed.py`).
+- **Model:** `ProsusAI/finbert` at Hugging Face commit `0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031` (BERT-base fine-tuned on financial sentiment; licence CC BY-NC-SA 4.0, so research use only). Weights `model.safetensors`, 438 MB. Frozen, evaluation mode, float32 on the GPU.
+- **Input:** the cleaned headline only (no article body), at most 64 tokens. Headlines have a median of 11 words and a 99th percentile of 24, so truncation is rare; the count is reported.
+- **Output per headline:** the 768-d `[CLS]` vector of the last layer, which is what FinBERT's own sentiment head reads (stored as float16), and FinBERT's positive, negative and neutral probabilities.
+- **Daily windows:** each headline gets `available_at = seen_at + 15 min` and the trading day whose window `(origin(d-1), origin(d)]` contains it (`news/align.py`), using the price pipeline's daily calendars (hashes checked against this card). Days whose window overlaps the GDELT outage (2025-06-15 to 2025-07-01) are flagged `news_missing`.
+- **Files and hashes:** _filled after the run_.
 
 ## Splits
 

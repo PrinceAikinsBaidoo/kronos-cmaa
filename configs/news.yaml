@@ -67,3 +67,20 @@ align:
   # seen_at + availability_lag <= start of day d.
   availability_lag_minutes: 15
   lookback_hours: 24
+
+embed:
+  # Fixed 2026-12-24, before any embedding was computed.
+  model: ProsusAI/finbert                              # BERT-base fine-tuned for financial sentiment (licence CC BY-NC-SA 4.0)
+  revision: 0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031    # pinned Hugging Face commit
+  max_tokens: 64                # headlines: median 11 words, 99th percentile 24; truncations are counted
+  batch_size: 256
+  # Per headline: the 768-d [CLS] vector of the last layer (the input to FinBERT's own
+  # sentiment head), saved as float16, plus FinBERT's positive/negative/neutral probabilities.
+  vector: cls_last_layer
+  # Trading-day calendars from the price pipeline; their hashes must match data/DATA_CARD.md.
+  calendars:
+    BTCUSDT: {data_cfg: configs/data_btc.yaml, sha256: fa057b75a37a4966c495e67571ecd8e5cb84471d1cb72c5b544c04c9a5666603}
+    XAUUSD: {data_cfg: configs/data_xau.yaml, sha256: 50107e110db514bf6c9292cc5ea787af4b64be6247583985e3adf06e0573caf4}
+  # GDELT outage (no GKG rows at all), inclusive UTC days. A trading day whose news window
+  # overlaps it is flagged news_missing.
+  outage: ["2025-06-15", "2025-07-01"]

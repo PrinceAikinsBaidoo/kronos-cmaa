@@ -8,3 +8,7 @@ statsmodels==0.15.0
 pytest==9.2.0
 PyYAML==6.0.5
 requests==2.34.2
+google-cloud-bigquery==3.47.2  # news: free BigQuery size estimate (bq_estimate.py)
+db-dtypes==1.9.0  # BigQuery results as pandas
+transformers==5.27.1  # news: FinBERT embeddings (embed.py)
+tokenizers==0.23.3

@@ -1,0 +1,92 @@
+# News snapshot definition. Changing anything here means a new snapshot and a new entry in
+# data/DATA_CARD.md.
+#
+# Source changed on 2026-12-24, before any news was collected: the GDELT DOC 2.0 API
+# rate-limited and then blocked this machine, and the full 2019 to 2026 pull would have
+# needed many thousands of requests. The same GDELT article stream is read from Google
+# BigQuery (GKG 2.0, partitioned table) in one query. `queries` and `collect` below
+# belong to the DOC API collector (gdelt.py) and are kept for reference only.
+source: gdelt_gkg_bigquery      # gdelt-bq.gdeltv2.gkg_partitioned, columns DATE, DocumentIdentifier, SourceCommonName, TranslationInfo, Extras (PAGE_TITLE)
+start: "2019-01-01"
+end: "2026-11-30"               # inclusive, UTC
+
+# English only: GKG rows with an empty TranslationInfo are articles GDELT read in English.
+# Machine-translated rows (GDELT Translingual) are excluded.
+language: english
+
+queries:
+  # GDELT matches the query anywhere in the article text. Whether the headline itself
+  # mentions the asset is recorded per article (title_match) and decided at feature time.
+  BTCUSDT: 'bitcoin'
+  XAUUSD: '("gold price" OR "gold prices" OR "spot gold" OR "gold futures" OR bullion OR "price of gold")'
+
+title_keywords:
+  # A row is selected if its headline contains one of these as whole words, or its URL
+  # contains one with spaces as - or _. The headline match is kept as title_match.
+  # Gold uses price phrases, not the bare word: a one-week pilot (2024-03-04 to 03-10)
+  # showed "gold" alone mostly matches unrelated stories (Gold Coast, awards, jewellery).
+  BTCUSDT: ['bitcoin', 'btc']
+  XAUUSD: ['gold price', 'gold prices', 'spot gold', 'gold futures', 'bullion', 'price of gold', 'xau']
+
+bigquery:
+  table: gdelt-bq.gdeltv2.gkg_partitioned
+  max_bytes_billed: 604731395276   # 0.55 TiB hard cap; the query reads about 0.49 TiB
+
+collect:
+  window_hours: 6               # first try; a window that returns the 250-record cap is halved
+  min_window_minutes: 15        # GDELT's time resolution; a full 15-minute window is flagged
+  max_records: 250              # API maximum per request
+  min_interval_seconds: 7       # GDELT asks for at most one request every 5 seconds
+  backoff_seconds: 90           # after a rate-limit reply, doubled on each repeat (max 30 min)
+
+clean:
+  min_title_words: 4
+  dedup_hours: 72               # same normalised headline within this span = one story (keep first)
+  # Rules below were fixed on 2026-12-24 from a review of random headlines, before any
+  # model used the news (see data/DATA_CARD.md, "Headline review").
+  strip_site_suffix: true       # drop a trailing " | Site Name" when 4+ words remain
+  require_title_match: true     # URL-only matches were mostly off-topic
+  rules:
+    BTCUSDT:
+      # Other coins with "bitcoin" in their name (list completed on 2026-12-24 from every
+      # "Bitcoin X (TICKER)" pattern in the cleaned headlines). Bitcoin ETFs, trusts,
+      # miners and Bitcoin Depot are bitcoin businesses and are not on the list. Names that
+      # are also ordinary words (plus, red, zero, interest, vault...) count only when the
+      # coin's ticker follows in brackets, so "Bitcoin red flags" stays. These phrases are removed before the
+      # headline is tested for bitcoin/btc, so "Bitcoin Cash slumps" no longer matches but
+      # "Bitcoin and Bitcoin Cash rally" still does.
+      exclude_phrases: '(?i)\b(?:bitcoin (?:cash|sv|satoshi vision|gold|diamond|private|additional|bep2|standard hashrate token|latinum|rhodium|minetrix|confidential|turbo koin|incognito|scrypt|pepe|cz|bsc|hyper(?!-))|bitcoin (?:plus|interest|atom|2|zero|dogs|vault|adult|red|planet|legend|classic|profit|cz)(?= ?\()|(?:wrapped|smart) bitcoin|(?:huobi|hidigital|coinbase wrapped|wrapped|staked|universal) btc)\b'
+      # Machine-written price notices, which only restate past prices. Widened on
+      # 2026-12-24 after the embedding check found 574 notices the first wording missed;
+      # see data/DATA_CARD.md, "Headline review".
+      drop: '(?i)\bon (?:top|major) exchanges\b|\btrading [\d.]+% (?:higher|lower|down|up) (?:over (?:the )?last (?:week|day|\d+ days)|this week|today)\b|\b(?:trading|price) (?:down|up|higher|lower) [\d.]+% (?:over (?:the )?last (?:week|day|\d+ days)|this week|today)\b|\bmarket cap(?:italization)? (?:hits|reaches|tops|achieves) \$[\d.,]+(?: (?:thousand|million|billion))?\s*\(\w+\)|\b(?:hits|reaches|tops|achieves) (?:a )?(?:self reported )?market cap(?:italization)? of \$[\d,]+\.\d{2}\b|\b(?:1|one)[- ]day (?:trading )?volume\b|\b24[- ]hour (?:trading )?volume (?:of|hits|tops|reaches)\b|\bself reported market cap(?:italization)?\b|\bprice (?:down|up) [\d.]+% (?:this week|over the last|today)\b'
+    XAUUSD:
+      drop: '(?i)\bbullion vans?\b|\bbullion (?:van )?robber'
+      # Kept, but flagged for an ablation: local retail price listings that mostly
+      # restate moves already seen in the global price.
+      flag:
+        local_price_listing: '(?i)\b(?:tola|carat|karat|\d{2}k|per 10 ?g(?:ram)?s?|10 grams?|rs\.? ?[\d,]+|dh ?[\d.]+|aed|in your city|today in (?:india|pakistan|dubai|uae|kuwait|saudi|qatar|doha|jordan))\b|\bgold (?:rate|prices?) (?:in|today in) (?:india|pakistan|dubai|uae|kuwait|saudi arabia|qatar|doha|jordan|egypt|oman|bahrain|nepal|bangladesh|sri lanka)\b|\bgold prices? in (?:dubai|doha|jordan|kuwait|pakistan|india|uae|saudi arabia|qatar|oman|bahrain)\b'
+
+align:
+  # GDELT records the 15-minute crawl in which it first saw an article, and publishes that
+  # batch at the end of the 15 minutes. An article is usable for trading day d only if
+  # seen_at + availability_lag <= start of day d.
+  availability_lag_minutes: 15
+  lookback_hours: 24
+
+embed:
+  # Fixed 2026-12-24, before any embedding was computed.
+  model: ProsusAI/finbert                              # BERT-base fine-tuned for financial sentiment (licence CC BY-NC-SA 4.0)
+  revision: 0bc2ac10dda6929bcb1f77ccc43c7ec5c424f031    # pinned Hugging Face commit
+  max_tokens: 64                # headlines: median 11 words, 99th percentile 24; truncations are counted
+  batch_size: 256
+  # Per headline: the 768-d [CLS] vector of the last layer (the input to FinBERT's own
+  # sentiment head), saved as float16, plus FinBERT's positive/negative/neutral probabilities.
+  vector: cls_last_layer
+  # Trading-day calendars from the price pipeline; their hashes must match data/DATA_CARD.md.
+  calendars:
+    BTCUSDT: {data_cfg: configs/data_btc.yaml, sha256: fa057b75a37a4966c495e67571ecd8e5cb84471d1cb72c5b544c04c9a5666603}
+    XAUUSD: {data_cfg: configs/data_xau.yaml, sha256: 50107e110db514bf6c9292cc5ea787af4b64be6247583985e3adf06e0573caf4}
+  # GDELT outage (no GKG rows at all), inclusive UTC days. A trading day whose news window
+  # overlaps it is flagged news_missing.
+  outage: ["2025-06-15", "2025-07-01"]

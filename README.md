@@ -47,7 +47,8 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] XAU/USD: same six baselines
   - [x] Kronos pretraining cutoff checked: June 2024, so the 2025+ test period is clean (see `data/DATA_CARD.md`)
   - [x] Kronos-small zero-shot on both assets (Kaggle T4, commit `4533bb4`): far worse than HAR, over-forecasts about 3x
-  - [ ] Kronos plus linear head (calibrated Kronos), validation reported before and after June 2024
+  - [x] Kronos plus linear head (calibrated Kronos): fixes the bias, adds nothing beyond HAR
+  - [ ] Linear probe on Kronos hidden states, and HAR plus news
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
@@ -103,6 +104,34 @@ Reading:
 - **Zero-shot Kronos is badly calibrated.** It over-forecasts RV about 3 times on both assets. Its forecasts still carry information on BTC (log correlation 0.43), but they are compressed: a regression of log RV on log forecast has slope 0.33 for BTC and 0.20 for gold, against 0.84 and 0.90 for HAR. Sampling with the paper's truncated settings made paths too calm (smoke test); sampling the full distribution makes them too wild. Neither is a calibrated volatility forecast, which is what the planned Kronos plus linear head baseline is for.
 - **Pretraining overlap.** Kronos's correlation with realised RV drops after June 2024, most sharply on gold (0.42 to 0.04), while HAR's also falls (0.66 to 0.39) because late 2024 was calmer. The after-cutoff window is short (126 gold days), so this is a warning sign of some benefit from overlap, not proof. It supports keeping all claims to the clean test period and comparing CMAA with Kronos-based baselines that share the same backbone.
 - **The sampling setting was fixed before these runs** (temperature 1, top-p 1, from a 2-day smoke test) and is not tuned on these results.
+
+### Calibrated Kronos (linear head on the zero-shot forecast)
+
+Kronos's zero-shot forecast K (path-mean RV) only exists for the validation days, so each head is refit by OLS on log RV before every forecast, using only earlier validation days. The first 100 days train the first head and are not scored, so these tables start in mid-April 2023 (BTC) and late May 2023 (gold) and differ slightly from those above. Three heads:
+- `kronos_lin`: log RV = a + b log K.
+- `har_kronos`: log-HAR plus log K.
+- `har_window`: log-HAR fitted on exactly the same days as the two above. It isolates what log K adds, because those heads see far less history than the full-sample log-HAR benchmark.
+
+Settings were fixed in `configs/kronos_linear.yaml` before any result. Runs: `results/20261224T112753Z_kronos_linear_btcusdt_val` and `results/20261224T112809Z_kronos_linear_xauusd_val` (commit `217674c`, clean tree). The runs check that the zero-shot forecasts cover the same days, RV targets and data config, and that log-HAR matches the zero-shot run.
+
+QLIKE (lower is better), bold is the best in each row:
+
+| Asset, period | n | HAR | Kronos zero-shot | `kronos_lin` | `har_kronos` | `har_window` |
+| --- | --- | --- | --- | --- | --- | --- |
+| BTC, all scored | 630 | 0.4295 | 0.9157 | 0.4379 | 0.4145 | **0.4037** |
+| BTC, inside pretraining | 446 | 0.4942 | 1.0327 | 0.4802 | 0.4739 | **0.4595** |
+| BTC, after June 2024 | 184 | 0.2728 | 0.6322 | 0.3355 | 0.2704 | **0.2685** |
+| Gold, all scored | 398 | **0.1132** | 0.4577 | 0.1586 | 0.1166 | 0.1170 |
+| Gold, inside pretraining | 272 | **0.1178** | 0.4282 | 0.1685 | 0.1209 | 0.1232 |
+| Gold, after June 2024 | 126 | **0.1034** | 0.5214 | 0.1371 | 0.1073 | 0.1036 |
+
+Diebold-Mariano, `har_kronos` against `har_window` (the value of adding log K): no significant gain anywhere. On gold after June 2024 adding K is significantly worse on MSE (p = 0.04). `kronos_lin` against HAR is not significantly different on BTC QLIKE (p = 0.85) but is worse on MSE (p < 0.001), and is worse on gold on both losses (p < 0.001 overall, p = 0.03 after June 2024).
+
+Reading:
+- **Rescaling fixes the bias, not the information.** Calibrated alone, Kronos gets close to HAR on BTC QLIKE but stays clearly worse on gold and on log-MSE.
+- **Kronos's sampled forecast adds nothing beyond HAR.** In `har_kronos` the weight on log K shrinks to about 0.02 (BTC) and 0.03 (gold) by the last fit, and the HAR coefficients barely move from `har_window`. Whatever Kronos's sampled paths know about tomorrow's volatility, HAR already has it.
+- **Implication for CMAA.** An adapter that only corrects Kronos's sampled-path forecast has little to work with. The adapter should read Kronos's hidden states rather than its sampled paths, and the comparison must include HAR plus news, so that any gain from news is not credited to Kronos. The next baseline is a linear probe on Kronos hidden states, which needs one forward pass per day (no sampling), so it is cheap and can cover the training years too.
+- `har_window` slightly beating full-history HAR on BTC (not significant, p = 0.13) suggests recent data matters more than the 2019 to 2022 years for BTC.
 
 ## Evaluation (fixed up front)
 

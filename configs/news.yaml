@@ -48,12 +48,18 @@ clean:
   require_title_match: true     # URL-only matches were mostly off-topic
   rules:
     BTCUSDT:
-      # Other coins with "bitcoin" in their name. These phrases are removed before the
+      # Other coins with "bitcoin" in their name (list completed on 2026-12-24 from every
+      # "Bitcoin X (TICKER)" pattern in the cleaned headlines). Bitcoin ETFs, trusts,
+      # miners and Bitcoin Depot are bitcoin businesses and are not on the list. Names that
+      # are also ordinary words (plus, red, zero, interest, vault...) count only when the
+      # coin's ticker follows in brackets, so "Bitcoin red flags" stays. These phrases are removed before the
       # headline is tested for bitcoin/btc, so "Bitcoin Cash slumps" no longer matches but
       # "Bitcoin and Bitcoin Cash rally" still does.
-      exclude_phrases: '(?i)\b(?:bitcoin (?:cash|sv|gold|diamond|private|additional|plus|bep2|standard hashrate token)|wrapped bitcoin|smart bitcoin|huobi btc)\b'
-      # Machine-written price notices, which only restate past prices.
-      drop: '(?i)\bon (?:top|major) exchanges\b|\btrading [\d.]+% (?:higher|lower|down|up) (?:over (?:the )?last (?:week|day|\d+ days)|this week|today)\b|\bmarket cap(?:italization)? (?:hits|reaches|tops|achieves) \$[\d.,]+(?: (?:thousand|million|billion))?\s*\(\w+\)|\b(?:1|one)[- ]day (?:trading )?volume\b|\bself reported market cap\b|\bprice (?:down|up) [\d.]+% (?:this week|over the last|today)\b'
+      exclude_phrases: '(?i)\b(?:bitcoin (?:cash|sv|satoshi vision|gold|diamond|private|additional|bep2|standard hashrate token|latinum|rhodium|minetrix|confidential|turbo koin|incognito|scrypt|pepe|cz|bsc)|bitcoin (?:plus|interest|atom|2|zero|dogs|vault|adult|red|planet|legend|classic|profit|hyper|cz)(?= ?\()|(?:wrapped|smart) bitcoin|(?:huobi|hidigital|coinbase wrapped|wrapped|staked|universal) btc)\b'
+      # Machine-written price notices, which only restate past prices. Widened on
+      # 2026-12-24 after the embedding check found 574 notices the first wording missed;
+      # see data/DATA_CARD.md, "Headline review".
+      drop: '(?i)\bon (?:top|major) exchanges\b|\btrading [\d.]+% (?:higher|lower|down|up) (?:over (?:the )?last (?:week|day|\d+ days)|this week|today)\b|\b(?:trading|price) (?:down|up|higher|lower) [\d.]+% (?:over (?:the )?last (?:week|day|\d+ days)|this week|today)\b|\bmarket cap(?:italization)? (?:hits|reaches|tops|achieves) \$[\d.,]+(?: (?:thousand|million|billion))?\s*\(\w+\)|\b(?:hits|reaches|tops|achieves) (?:a )?(?:self reported )?market cap(?:italization)? of \$[\d,]+\.\d{2}\b|\b(?:1|one)[- ]day (?:trading )?volume\b|\b24[- ]hour (?:trading )?volume (?:of|hits|tops|reaches)\b|\bself reported market cap(?:italization)?\b|\bprice (?:down|up) [\d.]+% (?:this week|over the last|today)\b'
     XAUUSD:
       drop: '(?i)\bbullion vans?\b|\bbullion (?:van )?robber'
       # Kept, but flagged for an ablation: local retail price listings that mostly

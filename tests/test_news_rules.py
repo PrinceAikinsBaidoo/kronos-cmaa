@@ -41,6 +41,29 @@ def _run(asset, titles):
     ("Bitcoin Trading 0.2% Higher Over Last Week (BTC)", False),          # machine-written notice
     ("RSK Smart Bitcoin Price Reaches $71,079.33 on Top Exchanges (RBTC)", False),
     ("High-profile Twitter accounts hacked by crypto scammers", False),   # URL-only match
+    # Widened rules (2026-12-24): more minor coins and token wrappers
+    ("Bitcoin Latinum Launches To be World's Largest Insured Cryptocurrency", False),
+    ("Hidigital btc (HDBTC) Reaches 24-Hour Volume of $36,275.18", False),
+    ("Coinbase Wrapped BTC (CBBTC) Price Up 2.9% Over Last Week", False),
+    ("Bitcoin Hyper (HYPER) presale passes $10 million", False),
+    ("Bitcoin Red (BTCRED) lists on a new exchange", False),
+    # ... while ordinary words after "Bitcoin" and bitcoin businesses stay
+    ("Bitcoin red flags: analysts warn of a leverage build-up", True),
+    ("Bitcoin plus Ethereum ETFs draw record inflows", True),
+    ("Bitcoin interest rate sensitivity is rising, says analyst", True),
+    ("BlackRock's iShares Bitcoin Trust (IBIT) tops $50 billion in assets", True),
+    ("Bitcoin Depot (BTM) expands its ATM network", True),
+    # Widened rules: machine-written notices, also about BTC itself
+    ("Bitcoin (BTC) Hits 24 Hour Trading Volume of $14.51 Billion", False),
+    ("Bitcoin (BTC) Trading Up 4.3% This Week", False),
+    ("Bitcoin Trading Down 2.8% Over Last 7 Days (BTC)", False),
+    ("Bitcoin (BTC) Achieves Market Cap of $1,338.79 Billion", False),
+    ("Bitcoin Plus 24 Hour Trading Volume Tops $9,914.00 (XBC)", False),
+    ("HarryPotterObamaSonic10Inu (ERC-20) (BITCOIN) Self Reported Market Capitalization Tops $115.72 Million", False),
+    ("Bitcoin Hits Record $145 Billion in 24-Hour Trading Volume amid Surge in Interest", True),
+    ("Bitcoin plus Tesla equals a $1.5trn market bubble shunned by my ISA!", True),
+    ("Bitcoin market cap hits $2 trillion as rally extends", True),      # human-written news
+    ("Bitcoin price down 10% after Fed minutes spook markets", True),
 ])
 def test_btc_rules(title, kept):
     out, _ = _run("BTCUSDT", [title])

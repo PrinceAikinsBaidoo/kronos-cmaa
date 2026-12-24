@@ -15,6 +15,7 @@ back to 2019 and whether gold is covered at all.
 
 from __future__ import annotations
 
+import argparse
 import os
 import time
 from pathlib import Path
@@ -29,8 +30,8 @@ YEARS = range(2019, 2027)
 SAMPLE_WEEK = ("03-04", "03-11")              # first full week of March in each year
 
 
-def load_keys() -> dict:
-    env = PROJECT_ROOT / ".env"
+def load_keys(env: Path | None = None) -> dict:
+    env = env or PROJECT_ROOT / ".env"
     vals = dict(os.environ)
     if env.exists():
         for line in env.read_text().splitlines():
@@ -66,7 +67,9 @@ def count(headers: dict, symbol: str, start: str, end: str, max_pages: int = 10)
 
 
 def main() -> None:
-    h = load_keys()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--env-file", type=Path, default=None, help="keys file, default .env in the repo root")
+    h = load_keys(ap.parse_args().env_file)
     for sym in SYMBOLS:
         first = get(h, symbols=sym, start="2010-01-01T00:00:00Z", limit=1, sort="asc").get("news", [])
         if not first:

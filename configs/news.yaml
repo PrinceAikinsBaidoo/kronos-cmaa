@@ -55,7 +55,7 @@ clean:
       # coin's ticker follows in brackets, so "Bitcoin red flags" stays. These phrases are removed before the
       # headline is tested for bitcoin/btc, so "Bitcoin Cash slumps" no longer matches but
       # "Bitcoin and Bitcoin Cash rally" still does.
-      exclude_phrases: '(?i)\b(?:bitcoin (?:cash|sv|satoshi vision|gold|diamond|private|additional|bep2|standard hashrate token|latinum|rhodium|minetrix|confidential|turbo koin|incognito|scrypt|pepe|cz|bsc)|bitcoin (?:plus|interest|atom|2|zero|dogs|vault|adult|red|planet|legend|classic|profit|hyper|cz)(?= ?\()|(?:wrapped|smart) bitcoin|(?:huobi|hidigital|coinbase wrapped|wrapped|staked|universal) btc)\b'
+      exclude_phrases: '(?i)\b(?:bitcoin (?:cash|sv|satoshi vision|gold|diamond|private|additional|bep2|standard hashrate token|latinum|rhodium|minetrix|confidential|turbo koin|incognito|scrypt|pepe|cz|bsc|hyper(?!-))|bitcoin (?:plus|interest|atom|2|zero|dogs|vault|adult|red|planet|legend|classic|profit|cz)(?= ?\()|(?:wrapped|smart) bitcoin|(?:huobi|hidigital|coinbase wrapped|wrapped|staked|universal) btc)\b'
       # Machine-written price notices, which only restate past prices. Widened on
       # 2026-12-24 after the embedding check found 574 notices the first wording missed;
       # see data/DATA_CARD.md, "Headline review".

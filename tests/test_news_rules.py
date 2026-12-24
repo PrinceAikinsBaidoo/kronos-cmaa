@@ -46,6 +46,8 @@ def _run(asset, titles):
     ("Hidigital btc (HDBTC) Reaches 24-Hour Volume of $36,275.18", False),
     ("Coinbase Wrapped BTC (CBBTC) Price Up 2.9% Over Last Week", False),
     ("Bitcoin Hyper (HYPER) presale passes $10 million", False),
+    ("Best Crypto Presale Right Now? Bitcoin Hyper Emerges as a New Layer-2", False),
+    ("Bitcoin Price Nears ATH as Bitcoin Minetrix ICO Edges Towards $12M", True),   # also names bitcoin
     ("Bitcoin Red (BTCRED) lists on a new exchange", False),
     # ... while ordinary words after "Bitcoin" and bitcoin businesses stay
     ("Bitcoin red flags: analysts warn of a leverage build-up", True),

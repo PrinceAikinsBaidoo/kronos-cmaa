@@ -56,13 +56,15 @@ Fill this in as each snapshot is taken. Once a raw file is listed here, it is fr
 
 | Source | Coverage | Date range (UTC) | Articles (raw) | Articles (after dedup) | File | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | |
+| GDELT GKG 2.0 via BigQuery (`gdelt-bq.gdeltv2.gkg_partitioned`) | English web news, BTC and gold-price headlines | 2019-01-01 to 2026-11-30 | _filled after collection_ | | `data/raw/news/gdelt_gkg/` | |
 
-- Timestamp used: original publish time, converted to UTC
-- Deduplication rule: _e.g. exact URL plus near-duplicate headline match_
-- Language and translation policy: _English only, or translated with which tool and version; translated articles flagged_
-- Asset assignment: _how an article is linked to BTC, XAU or both_
-- Alignment rule: a forecast at time t sees only articles with publish time < t (enforced by `tests/`)
+Fixed before collection (2026-12-24):
+- **Source.** GDELT's GKG 2.0 table on Google BigQuery, one query for both assets. The DOC 2.0 API was the first plan, but it rate-limited and then blocked this machine (HTTP 429 on 2026-12-23 and 2026-12-24) and the full period would have needed many thousands of requests. Alpaca's free news API was also checked and has no usable history (only 2026 articles from one provider, none for bitcoin). The exact SQL, BigQuery job id and bytes billed are stored with the snapshot. The GKG table is append-only, so re-running the stored SQL should return the same rows.
+- **Timestamp.** GKG's `DATE`: the 15-minute GDELT batch in which the article was first seen (UTC), not the publisher's own time. Alignment adds a 15-minute availability lag (see Alignment rule).
+- **Language.** English only: rows with an empty `TranslationInfo`. GDELT's machine-translated (Translingual) rows are excluded.
+- **Asset assignment.** A row belongs to an asset if its headline (`PAGE_TITLE` in `Extras`) contains one of the asset's `title_keywords` as whole words, or its URL contains one (spaces as `-` or `_`). BTC: bitcoin, btc. Gold: gold price(s), spot gold, gold futures, bullion, price of gold, xau. The bare word "gold" is not used: a one-week pilot (2024-03-04 to 2024-03-10) showed it mostly matches unrelated stories. `title_match` records whether the headline itself matched. An article can belong to both assets.
+- **Cleaning and deduplication** (`news/clean.py`): HTML entities decoded and spacing repaired; headlines under 4 words or under 90% Latin letters dropped; same canonical URL kept once (first sighting); the same normalised headline within 72 hours kept once (first sighting).
+- **Alignment rule:** a forecast for trading day d sees only headlines with `seen_at + 15 min <= origin(d)`, each headline in exactly one daily window (`news/align.py`, enforced by `tests/test_news_alignment.py`).
 
 ## Embeddings
 
@@ -94,3 +96,4 @@ Fill this in as each snapshot is taken. Once a raw file is listed here, it is fr
 | 2026-12-22 | Added `ret` column to the daily file (file hash changed). RV target unchanged. | GARCH-family baselines need daily returns. |
 | 2026-12-23 | Added XAU/USD and the `session` option (trading days). BTC daily file regenerated and byte-identical. | Gold does not trade around the clock. |
 | 2026-12-23 | Filled HistData's missing 2023 minutes from pinned Dukascopy data (gold 5-min and daily file hashes changed). Target definition unchanged. | 119 validation days were unusable; rescaling would bias RV. |
+| 2026-12-24 | News source set to GDELT GKG 2.0 on BigQuery, with fixed headline filters, before any news was collected. | DOC API blocked; Alpaca free news has no history. |

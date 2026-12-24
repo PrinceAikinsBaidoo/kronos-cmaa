@@ -1,0 +1,29 @@
+data:
+  asset: BTCUSDT
+  source: binance_spot_public
+  interval: 5m
+  start_month: 2019-01
+  end_month: 2026-11
+  target:
+    name: daily_realized_variance
+    bars_per_day: 288
+    min_bars_per_day: 274
+  splits:
+    kronos_pretrain_end: '2024-06-30'
+    train_start: '2019-01-01'
+    validation_start: '2023-01-01'
+    validation_end: '2024-12-31'
+    test_start: '2025-01-01'
+    test_end: '2026-11-30'
+probe:
+  min_train: 250
+  holdout_frac: 0.2
+  lam_log10_min: -4
+  lam_log10_max: 2
+  lam_log10_step: 0.5
+  states_runs:
+    BTCUSDT: results/20261224T114219Z_kronos_states_kronos-small_btcusdt
+    XAUUSD: results/20261224T114556Z_kronos_states_kronos-small_xauusd
+  zero_shot_runs:
+    BTCUSDT: results/20261223T164832Z_kronos_zs_kronos-small_btcusdt_val
+    XAUUSD: results/20261223T164832Z_kronos_zs_kronos-small_xauusd_val

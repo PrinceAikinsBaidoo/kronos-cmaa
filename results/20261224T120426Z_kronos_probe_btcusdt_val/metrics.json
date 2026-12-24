@@ -1,0 +1,226 @@
+{
+  "period": [
+    "2023-01-01",
+    "2024-12-31"
+  ],
+  "kronos_pretrain_end": "2024-06-30",
+  "states_run": "20261224T114219Z_kronos_states_kronos-small_btcusdt",
+  "lam_grid_relative": [
+    0.0001,
+    0.00031622776601683794,
+    0.001,
+    0.0031622776601683794,
+    0.01,
+    0.03162277660168379,
+    0.1,
+    0.31622776601683794,
+    1.0,
+    3.1622776601683795,
+    10.0,
+    31.622776601683793,
+    100.0
+  ],
+  "all": {
+    "n": 730,
+    "scores": {
+      "har_log": {
+        "qlike": 0.4067900563484411,
+        "mse_log": 0.7278088526288028,
+        "n": 730
+      },
+      "kronos_zs": {
+        "qlike": 0.871076242435421,
+        "mse_log": 1.9120911178388318,
+        "n": 730
+      },
+      "probe": {
+        "qlike": 0.6170883591927706,
+        "mse_log": 2.1019062947743965,
+        "n": 730
+      },
+      "har_probe": {
+        "qlike": 0.32136538294753264,
+        "mse_log": 0.5654590683757267,
+        "n": 730
+      }
+    },
+    "diebold_mariano": {
+      "kronos_zs_vs_har_log_qlike": {
+        "stat": 7.557213552836836,
+        "p_value": 1.2380699816772778e-13,
+        "mean_loss_diff": 0.46428618608697997,
+        "n": 730
+      },
+      "kronos_zs_vs_har_log_mse_log": {
+        "stat": 14.989035278143941,
+        "p_value": 1.802268365923846e-44,
+        "mean_loss_diff": 1.1842822652100289,
+        "n": 730
+      },
+      "probe_vs_har_log_qlike": {
+        "stat": 2.248285474142736,
+        "p_value": 0.024855985097071938,
+        "mean_loss_diff": 0.2102983028443294,
+        "n": 730
+      },
+      "probe_vs_har_log_mse_log": {
+        "stat": 16.237575386158948,
+        "p_value": 7.713566131969982e-51,
+        "mean_loss_diff": 1.3740974421455943,
+        "n": 730
+      },
+      "har_probe_vs_har_log_qlike": {
+        "stat": -2.9231979427568873,
+        "p_value": 0.003571874711268397,
+        "mean_loss_diff": -0.08542467340090847,
+        "n": 730
+      },
+      "har_probe_vs_har_log_mse_log": {
+        "stat": -6.390807735351028,
+        "p_value": 2.942798814886036e-10,
+        "mean_loss_diff": -0.16234978425307608,
+        "n": 730
+      }
+    }
+  },
+  "overlap_with_pretraining": {
+    "n": 546,
+    "scores": {
+      "har_log": {
+        "qlike": 0.4519411837204678,
+        "mse_log": 0.7696014868826209,
+        "n": 546
+      },
+      "kronos_zs": {
+        "qlike": 0.9515719137452344,
+        "mse_log": 1.9748157945865428,
+        "n": 546
+      },
+      "probe": {
+        "qlike": 0.7224706815995818,
+        "mse_log": 2.524087605772922,
+        "n": 546
+      },
+      "har_probe": {
+        "qlike": 0.36180276109214504,
+        "mse_log": 0.6101917880263457,
+        "n": 546
+      }
+    },
+    "diebold_mariano": {
+      "kronos_zs_vs_har_log_qlike": {
+        "stat": 6.17914961248227,
+        "p_value": 1.262665465358527e-09,
+        "mean_loss_diff": 0.4996307300247666,
+        "n": 546
+      },
+      "kronos_zs_vs_har_log_mse_log": {
+        "stat": 12.42431856166633,
+        "p_value": 2.214721824887278e-31,
+        "mean_loss_diff": 1.2052143077039215,
+        "n": 546
+      },
+      "probe_vs_har_log_qlike": {
+        "stat": 2.181374714585342,
+        "p_value": 0.029582324502434035,
+        "mean_loss_diff": 0.270529497879114,
+        "n": 546
+      },
+      "probe_vs_har_log_mse_log": {
+        "stat": 16.659257468590173,
+        "p_value": 1.140223051203313e-50,
+        "mean_loss_diff": 1.7544861188903011,
+        "n": 546
+      },
+      "har_probe_vs_har_log_qlike": {
+        "stat": -2.366180826696104,
+        "p_value": 0.018321491864455478,
+        "mean_loss_diff": -0.09013842262832272,
+        "n": 546
+      },
+      "har_probe_vs_har_log_mse_log": {
+        "stat": -5.254731464187925,
+        "p_value": 2.1305535286475637e-07,
+        "mean_loss_diff": -0.15940969885627518,
+        "n": 546
+      }
+    }
+  },
+  "after_pretraining": {
+    "n": 184,
+    "scores": {
+      "har_log": {
+        "qlike": 0.27280899360318794,
+        "mse_log": 0.6037937531582342,
+        "n": 184
+      },
+      "kronos_zs": {
+        "qlike": 0.6322140873530401,
+        "mse_log": 1.7259624574896475,
+        "n": 184
+      },
+      "probe": {
+        "qlike": 0.30437777205081945,
+        "mse_log": 0.8491291436592087,
+        "n": 184
+      },
+      "har_probe": {
+        "qlike": 0.20137185867058474,
+        "mse_log": 0.4327195850646511,
+        "n": 184
+      }
+    },
+    "diebold_mariano": {
+      "kronos_zs_vs_har_log_qlike": {
+        "stat": 8.484341467146503,
+        "p_value": 7.19971938307913e-15,
+        "mean_loss_diff": 0.3594050937498522,
+        "n": 184
+      },
+      "kronos_zs_vs_har_log_mse_log": {
+        "stat": 9.020848640218606,
+        "p_value": 2.5226555567792386e-16,
+        "mean_loss_diff": 1.1221687043314132,
+        "n": 184
+      },
+      "probe_vs_har_log_qlike": {
+        "stat": 0.6853195743977998,
+        "p_value": 0.4940094628927733,
+        "mean_loss_diff": 0.03156877844763151,
+        "n": 184
+      },
+      "probe_vs_har_log_mse_log": {
+        "stat": 3.2065453128802823,
+        "p_value": 0.001585681285438012,
+        "mean_loss_diff": 0.24533539050097453,
+        "n": 184
+      },
+      "har_probe_vs_har_log_qlike": {
+        "stat": -2.7582434039203614,
+        "p_value": 0.006401196995257583,
+        "mean_loss_diff": -0.07143713493260315,
+        "n": 184
+      },
+      "har_probe_vs_har_log_mse_log": {
+        "stat": -3.7638693873966265,
+        "p_value": 0.0002252096621144922,
+        "mean_loss_diff": -0.17107416809358317,
+        "n": 184
+      }
+    }
+  },
+  "penalty": {
+    "probe": {
+      "share_at_grid_low_edge": 0.0,
+      "share_at_grid_high_edge": 0.0,
+      "median_lam_rel": 0.1,
+      "mean_state_share_of_var": 0.29728410043522613
+    },
+    "har_probe": {
+      "share_at_grid_low_edge": 0.0,
+      "share_at_grid_high_edge": 0.0,
+      "median_lam_rel": 0.1,
+      "mean_state_share_of_var": 0.10372436222868255
+    }
+  }
+}

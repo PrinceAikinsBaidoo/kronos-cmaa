@@ -48,7 +48,9 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Kronos pretraining cutoff checked: June 2024, so the 2025+ test period is clean (see `data/DATA_CARD.md`)
   - [x] Kronos-small zero-shot on both assets (Kaggle T4, commit `4533bb4`): far worse than HAR, over-forecasts about 3x
   - [x] Kronos plus linear head (calibrated Kronos): fixes the bias, adds nothing beyond HAR
-  - [ ] Linear probe on Kronos hidden states, and HAR plus news
+  - [x] Linear probe on Kronos hidden states: modest, non-significant gain on BTC beyond HAR plus weekday; gold gain only inside pretraining
+  - [x] HAR plus weekday baseline (new benchmark; large BTC gain, none for gold)
+  - [ ] HAR plus weekday plus news (needs the news data)
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
@@ -132,6 +134,44 @@ Reading:
 - **Kronos's sampled forecast adds nothing beyond HAR.** In `har_kronos` the weight on log K shrinks to about 0.02 (BTC) and 0.03 (gold) by the last fit, and the HAR coefficients barely move from `har_window`. Whatever Kronos's sampled paths know about tomorrow's volatility, HAR already has it.
 - **Implication for CMAA.** An adapter that only corrects Kronos's sampled-path forecast has little to work with. The adapter should read Kronos's hidden states rather than its sampled paths, and the comparison must include HAR plus news, so that any gain from news is not credited to Kronos. The next baseline is a linear probe on Kronos hidden states, which needs one forward pass per day (no sampling), so it is cheap and can cover the training years too.
 - `har_window` slightly beating full-history HAR on BTC (not significant, p = 0.13) suggests recent data matters more than the 2019 to 2022 years for BTC.
+
+### Linear probe on Kronos hidden states, and HAR plus weekday
+
+**States.** For every trading day from January 2019 to December 2024, Kronos-small reads the same 512-bar context as the zero-shot runs, prepared exactly as Kronos's own predictor prepares it (tested against it), in one forward pass with no sampling. Two 512-dim summaries of the final-layer states are kept: the state at the last context bar and the mean over the context. That gives 1,024 features per day. Runs: `results/20261224T114219Z_kronos_states_kronos-small_btcusdt` and `results/20261224T114556Z_kronos_states_kronos-small_xauusd` (laptop GTX 1660 Ti, under 2 minutes each, clean tree). Extraction is deterministic: two gold runs gave bit-identical states. Kronos z-scores each context window, so the states describe the shape of recent prices but not the absolute size of moves; HAR carries the scale.
+
+**Probes.** Ridge regressions of log RV, refit before every forecast on all earlier days from 2019 (the same training days as log-HAR). The penalty is chosen on the latest 20% of each training window, and the level correction uses that held-out residual variance. Settings were fixed in `configs/kronos_probe.yaml` before any probe result.
+- `probe`: the state alone.
+- `har_probe`: HAR terms unpenalized, ridge on the state.
+- `har_dow`: log-HAR plus day-of-week indicators of the target day, plain OLS.
+- `har_dow_probe`: `har_dow` terms unpenalized, ridge on the state.
+
+**Added after seeing results:** `har_dow` and `har_dow_probe` were added after the first probe run (`results/20261224T120426Z_kronos_probe_btcusdt_val`, `results/20261224T123213Z_kronos_probe_xauusd_val`). That run showed `har_probe` beating log-HAR on BTC by 21%, and a check showed HAR plus weekday matches it. Kronos's input includes each bar's timestamp, so its state knows the weekday, and BTC is much calmer at weekends. Final runs: `results/20261224T124911Z_kronos_probe_btcusdt_val` and `results/20261224T133351Z_kronos_probe_xauusd_val` (commit `432a6ec`, clean tree); they reproduce the first run's numbers exactly.
+
+QLIKE, bold is the best in each row:
+
+| Asset, period | n | HAR | HAR + weekday | Kronos zero-shot | `probe` | `har_probe` | `har_dow_probe` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| BTC, all validation | 730 | 0.4068 | 0.3373 | 0.8711 | 0.6171 | 0.3214 | **0.3017** |
+| BTC, inside pretraining | 546 | 0.4519 | 0.3859 | 0.9516 | 0.7225 | 0.3618 | **0.3450** |
+| BTC, after June 2024 | 184 | 0.2728 | 0.1932 | 0.6322 | 0.3044 | 0.2014 | **0.1731** |
+| Gold, all validation | 498 | 0.1100 | 0.1107 | 0.4586 | 0.1642 | 0.1037 | **0.1028** |
+| Gold, inside pretraining | 372 | 0.1123 | 0.1136 | 0.4373 | 0.1791 | 0.1026 | **0.1017** |
+| Gold, after June 2024 | 126 | 0.1034 | **0.1020** | 0.5214 | 0.1204 | 0.1069 | 0.1061 |
+
+Diebold-Mariano on QLIKE (negative favours the first model):
+
+| Comparison | BTC all | BTC after June 2024 | Gold all | Gold inside pretraining | Gold after June 2024 |
+| --- | --- | --- | --- | --- | --- |
+| HAR + weekday vs HAR | p < 0.001 | p < 0.001 | p = 0.80 | p = 0.68 | p = 0.64 |
+| `har_probe` vs HAR + weekday | p = 0.58 | p = 0.53 | p = 0.16 | p = 0.09 | p = 0.25 |
+| `har_dow_probe` vs HAR + weekday | p = 0.24 | p = 0.10 | **p = 0.03** | **p = 0.01** | p = 0.21 (worse) |
+
+Reading:
+- **Calendar effects first.** HAR plus weekday cuts BTC's QLIKE by 17% against plain HAR (p < 0.001, also after June 2024). It does nothing for gold, which only trades on weekdays. From here on, HAR plus weekday is the benchmark every model must beat, CMAA and HAR plus news included, so that a calendar effect is never credited to news or to Kronos. The classical baseline tables above predate this and use plain HAR.
+- **The Kronos state alone is a weak forecaster** (worse than HAR on both assets), as expected from per-window z-scoring removing the scale.
+- **On top of HAR plus weekday, the state helps a little on BTC but not significantly.** QLIKE falls 11% overall and 10% after June 2024, with p = 0.24 and 0.10. That is a consistent direction on the clean post-cutoff days, but not evidence.
+- **On gold, the state's gain is confined to the pretraining period.** It is significant inside pretraining (p = 0.01) and absent after June 2024, where it is slightly worse. Combined with the zero-shot drop in correlation after the cutoff, this is the second sign that Kronos's gold representations benefit from having seen those years. In about 22% of gold days the penalty choice sat at the top of its grid, so the state was shrunk to almost nothing. That is reported as it is, without widening the grid after the fact.
+- **Implication for CMAA.** The frozen Kronos state carries at most a modest, uncertain amount of next-day volatility information beyond HAR plus weekday on BTC, and none detectable on gold outside pretraining. A CMAA gain would therefore have to come mostly from the news. The decisive comparisons are CMAA against HAR plus weekday plus news (no Kronos), and against `har_dow_probe`, evaluated on the clean 2025+ test period.
 
 ## Evaluation (fixed up front)
 

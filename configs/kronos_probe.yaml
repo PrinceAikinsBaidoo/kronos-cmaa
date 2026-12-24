@@ -1,0 +1,13 @@
+# Linear probe on Kronos hidden states (src/kronos_cmaa/baselines/kronos_probe.py).
+# Fixed before any probe result was computed (2026-12-24).
+min_train: 250
+holdout_frac: 0.2          # most recent share of each training window used to pick the penalty
+lam_log10_min: -4          # penalty grid, relative to the number of training rows
+lam_log10_max: 2
+lam_log10_step: 0.5
+states_runs:
+  BTCUSDT: results/20261224T114219Z_kronos_states_kronos-small_btcusdt
+  XAUUSD: results/20261224T114556Z_kronos_states_kronos-small_xauusd
+zero_shot_runs:
+  BTCUSDT: results/20261223T164832Z_kronos_zs_kronos-small_btcusdt_val
+  XAUUSD: results/20261223T164832Z_kronos_zs_kronos-small_xauusd_val

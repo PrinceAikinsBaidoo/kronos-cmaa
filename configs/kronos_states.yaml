@@ -1,0 +1,6 @@
+# Kronos hidden states at each day's forecast origin (src/kronos_cmaa/baselines/kronos_states.py).
+# Same backbone and context as configs/kronos_zs.yaml. Deterministic: one forward pass, no sampling.
+model: NeoQuasar/Kronos-small
+max_context: 512
+context: 512
+batch: 16

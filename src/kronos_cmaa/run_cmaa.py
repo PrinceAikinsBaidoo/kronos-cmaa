@@ -101,7 +101,7 @@ def main() -> None:
     rows_path = DATA_PROCESSED / f"news_finbert_{low}.parquet"
     cls_path = DATA_PROCESSED / f"news_finbert_{low}_cls.npy"
     news_path = DATA_PROCESSED / f"news_daily_{low}.parquet"
-    st_dir = a.states if a.states else ROOT / cfg["kronos"]["states_runs"][asset]
+    st_dir = a.states.resolve() if a.states else ROOT / cfg["kronos"]["states_runs"][asset]
     states_path = st_dir / "states.parquet"
     if yaml.safe_load((st_dir / "config.yaml").read_text())["data"] != dcfg:
         raise RuntimeError("states were extracted with a different data config")

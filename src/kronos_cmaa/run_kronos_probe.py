@@ -58,7 +58,7 @@ def main() -> None:
     pcfg = yaml.safe_load(Path(a.probe_cfg).read_text())
     sp, asset = dcfg["splits"], dcfg["asset"]
     rv_path = DATA_PROCESSED / f"{asset.lower()}_daily_rv.parquet"
-    st_dir = a.states if a.states else PROJECT_ROOT / pcfg["states_runs"][asset]
+    st_dir = a.states.resolve() if a.states else PROJECT_ROOT / pcfg["states_runs"][asset]
     st_path = st_dir / "states.parquet"
     zs_path = PROJECT_ROOT / pcfg["zero_shot_runs"][asset] / "predictions.parquet"
 

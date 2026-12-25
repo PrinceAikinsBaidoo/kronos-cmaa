@@ -70,7 +70,7 @@ def main() -> None:
     tz = daily.index.tz
     v0, v1, daily, dates = forecast_days(daily, dcfg["splits"], a.period)
 
-    runs = {"har_news": a.har_news, "probe": a.probe, "cmaa": a.cmaa}
+    runs = {"har_news": a.har_news.resolve(), "probe": a.probe.resolve(), "cmaa": a.cmaa.resolve()}
     fc, rv = {}, None
     for src, run in runs.items():
         df = load(run, a.period, asset)

@@ -1,7 +1,7 @@
 """HAR plus weekday plus news on the VALIDATION period, scored against HAR plus weekday.
 
 Usage:
-    python -m kronos_cmaa.run_har_news configs/data_btc.yaml configs/har_news.yaml
+    python -m kronos_cmaa.run_har_news configs/data_btc.yaml configs/har_news.yaml [--period test]
 
 Forecast days and exclusions are those of run_baselines.py. Reads the daily news table
 (news/embed.py); no GPU.
@@ -9,7 +9,7 @@ Forecast days and exclusions are those of run_baselines.py. Reads the daily news
 
 from __future__ import annotations
 
-import sys
+import argparse
 from pathlib import Path
 
 import pandas as pd
@@ -18,6 +18,7 @@ import yaml
 from kronos_cmaa import DATA_PROCESSED
 from kronos_cmaa.baselines.har import forecast_har_log
 from kronos_cmaa.baselines.har_news import daily_from_headlines, forecast_har_news, news_features
+from kronos_cmaa.periods import PERIODS, forecast_days, tag
 from kronos_cmaa.evaluation import diebold_mariano, mse_log, qlike
 from kronos_cmaa.run_kronos_zs import evaluate as _evaluate
 from kronos_cmaa.runlog import save_metrics, save_predictions, start_run
@@ -36,23 +37,24 @@ def evaluate(rv: pd.Series, fc: dict[str, pd.Series]) -> dict:
     return out
 
 
-def main(argv: list[str]) -> None:
-    dcfg = yaml.safe_load(Path(argv[1]).read_text())
-    ncfg = yaml.safe_load(Path(argv[2]).read_text())
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("data_cfg")
+    ap.add_argument("news_cfg")
+    ap.add_argument("--period", choices=PERIODS, default="validation")
+    a = ap.parse_args()
+    dcfg = yaml.safe_load(Path(a.data_cfg).read_text())
+    ncfg = yaml.safe_load(Path(a.news_cfg).read_text())
     sp, asset = dcfg["splits"], dcfg["asset"]
-    a = asset.lower()
-    rv_path = DATA_PROCESSED / f"{a}_daily_rv.parquet"
-    news_path = DATA_PROCESSED / f"news_daily_{a}.parquet"
-    rows_path = DATA_PROCESSED / f"news_finbert_{a}.parquet"
+    low = asset.lower()
+    rv_path = DATA_PROCESSED / f"{low}_daily_rv.parquet"
+    news_path = DATA_PROCESSED / f"news_daily_{low}.parquet"
+    rows_path = DATA_PROCESSED / f"news_finbert_{low}.parquet"
 
     daily = pd.read_parquet(rv_path)
     tz = daily.index.tz
-    v0, v1 = pd.Timestamp(sp["validation_start"], tz=tz), pd.Timestamp(sp["validation_end"], tz=tz)
     cut = pd.Timestamp(sp["kronos_pretrain_end"], tz=tz)
-    assert v1 < pd.Timestamp(sp["test_start"], tz=tz)
-    daily = daily.loc[:v1]           # hard cut: nothing from the test period
-    window = daily.loc[v0:v1]
-    dates = window.index[~window["low_quality"] & (window["rv"] > 0)]
+    v0, v1, daily, dates = forecast_days(daily, sp, a.period)   # hard cut at the period's end
 
     news_daily = pd.read_parquet(news_path)
     if not news_daily.index.equals(pd.read_parquet(rv_path).index):
@@ -69,7 +71,7 @@ def main(argv: list[str]) -> None:
     first = feats["all"].dropna().index.min()     # same training start for every news model
     print(f"{asset}: news features from {first.date()}, {len(dates)} forecast days")
 
-    run = start_run(f"har_news_{a}_val", {"data": dcfg, "har_news": ncfg}, inputs=inputs)
+    run = start_run(f"har_news_{low}_{tag(a.period)}", {"data": dcfg, "har_news": ncfg}, inputs=inputs)
     fc = {"har_log": forecast_har_log(daily, dates), "har_dow": forecast_har_log(daily, dates, weekday=True)}
     for name, cols in ncfg["specs"].items():
         fc[name] = forecast_har_news(daily, feats["all"], dates, cols, ncfg["min_train"], train_start=first)
@@ -81,13 +83,13 @@ def main(argv: list[str]) -> None:
         "period": [str(v0.date()), str(v1.date())],
         "news_features_from": str(first.date()),
         "n_forecasts": len(dates),
-        "all": evaluate(rv, fc),
-        "overlap_with_pretraining": evaluate(rv[rv.index <= cut], fc),
-        "after_pretraining": evaluate(rv[rv.index > cut], fc),
+        "period_name": a.period,
+        **{k: evaluate(p, fc) for k, p in {"all": rv, "overlap_with_pretraining": rv[rv.index <= cut],
+                                           "after_pretraining": rv[rv.index > cut]}.items() if len(p) >= 10},
     }
     save_metrics(run, metrics)
     save_predictions(run, pd.DataFrame({"rv": rv, **{k: v.loc[dates] for k, v in fc.items()}}))
-    for part in ["all", "after_pretraining"]:
+    for part in [p for p in ["all", "after_pretraining"] if p in metrics]:
         m = metrics[part]
         print(f"\n{part} (n={m['n']})")
         print(pd.DataFrame(m["scores"]).T.round(4).to_string())
@@ -98,4 +100,4 @@ def main(argv: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    main()

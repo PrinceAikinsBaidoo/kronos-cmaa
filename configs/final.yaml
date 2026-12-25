@@ -1,0 +1,50 @@
+# Final evaluation (src/kronos_cmaa/run_final.py). Fixed 2026-12-25, before any test-period
+# forecast was computed. Applies to the test period; the same script is also run on the
+# validation period as a check of the code.
+models:              # every model in the comparison and the Model Confidence Set
+  - har_log
+  - har_dow
+  - har_dow_samewin
+  - har_dow_samewin_r21
+  - har_dow_news_sent
+  - har_dow_probe
+  - cmaa
+  - cmaa_zero
+  - cmaa_shuffled
+  - cmaa_nokronos
+  - cmaa_meanpool
+sources:             # which run provides each model
+  har_news: [har_dow, har_dow_samewin, har_dow_news_sent]
+  probe: [har_log, har_dow_probe]
+  cmaa: [har_dow_samewin_r21, cmaa, cmaa_zero, cmaa_shuffled, cmaa_nokronos, cmaa_meanpool]
+primary_tests:       # as in configs/cmaa.yaml
+  - [cmaa, har_dow_samewin_r21]   # H1
+  - [cmaa, cmaa_zero]             # H2
+  - [cmaa, cmaa_shuffled]         # H3
+  - [cmaa, har_dow_news_sent]     # H4
+primary_loss: qlike
+primary_split: all
+alpha: 0.05          # Holm-adjusted, two-sided DM, and CMAA must have the lower loss
+# The claim "news helps CMAA" for an asset needs H2 and H3 both to hold on the primary loss
+# and split. Everything else is reported as secondary.
+secondary_tests:
+  - [cmaa, cmaa_nokronos]
+  - [cmaa, cmaa_meanpool]
+  - [cmaa, har_dow_probe]
+  - [cmaa, har_dow]
+  - [cmaa_zero, har_dow_samewin_r21]
+  - [har_dow_probe, har_dow]
+  - [har_dow_news_sent, har_dow_samewin]
+splits:              # all days (primary); days whose news window overlaps the GDELT outage removed;
+                     # top decile of abnormal headline volume; top third of the r21 base forecast
+  - all
+  - no_outage
+  - high_news
+  - high_vol
+mcs:
+  alpha: 0.10
+  reps: 10000
+  block: 5
+  seed: 0
+  losses: [qlike, mse_log]
+  splits: [all, no_outage]

@@ -1,8 +1,12 @@
-"""CMAA on the VALIDATION period (docs/CMAA_DESIGN.md).
+"""CMAA on the validation period (default) or the test period (docs/CMAA_DESIGN.md).
 
 Usage:
     python -m kronos_cmaa.run_cmaa configs/data_btc.yaml configs/cmaa.yaml [--device cuda]
         [--variants cmaa cmaa_zero ...] [--seeds 0 1 ...] [--max-blocks N] [--resume RUN_DIR]
+        [--period test --states STATES_RUN_DIR]
+
+In the test period the linear controls come from their own test runs and are compared in
+run_final.py; this runner only scores the CMAA variants against har_dow_samewin_r21.
 
 Each refit block is saved to RUN_DIR/blocks/ as soon as it is done, so a stopped run can be
 resumed. --max-blocks is for timing only; such runs are marked partial and not reported.
@@ -25,6 +29,7 @@ from kronos_cmaa.baselines.kronos_zs import Schedule
 from kronos_cmaa.cmaa.data import load_inputs
 from kronos_cmaa.cmaa.train import blocks, fit_block, level, training_rows
 from kronos_cmaa.evaluation import diebold_mariano, mse_log, qlike, score
+from kronos_cmaa.periods import PERIODS, forecast_days, tag
 from kronos_cmaa.runlog import save_metrics, save_predictions, start_run
 
 
@@ -79,7 +84,12 @@ def main() -> None:
     ap.add_argument("--seeds", nargs="*", type=int)
     ap.add_argument("--max-blocks", type=int)
     ap.add_argument("--resume", type=Path)
+    ap.add_argument("--period", choices=PERIODS, default="validation")
+    ap.add_argument("--states", type=Path, help="states run folder (required for the test period)")
     a = ap.parse_args()
+    test = a.period == "test"
+    if test and a.states is None:
+        ap.error("--period test needs --states")
     dcfg = yaml.safe_load(Path(a.data_cfg).read_text())
     cfg = yaml.safe_load(Path(a.cmaa_cfg).read_text())
     variants = a.variants or cfg["variants"]
@@ -91,15 +101,14 @@ def main() -> None:
     rows_path = DATA_PROCESSED / f"news_finbert_{low}.parquet"
     cls_path = DATA_PROCESSED / f"news_finbert_{low}_cls.npy"
     news_path = DATA_PROCESSED / f"news_daily_{low}.parquet"
-    states_path = ROOT / cfg["kronos"]["states_runs"][asset] / "states.parquet"
+    st_dir = a.states if a.states else ROOT / cfg["kronos"]["states_runs"][asset]
+    states_path = st_dir / "states.parquet"
+    if yaml.safe_load((st_dir / "config.yaml").read_text())["data"] != dcfg:
+        raise RuntimeError("states were extracted with a different data config")
     daily = pd.read_parquet(rv_path)
     tz = daily.index.tz
-    v0, v1 = pd.Timestamp(sp["validation_start"], tz=tz), pd.Timestamp(sp["validation_end"], tz=tz)
     cut = pd.Timestamp(sp["kronos_pretrain_end"], tz=tz)
-    assert v1 < pd.Timestamp(sp["test_start"], tz=tz)
-    daily = daily.loc[:v1]                       # hard cut: nothing from the test period
-    window = daily.loc[v0:v1]
-    dates = window.index[~window["low_quality"] & (window["rv"] > 0)]
+    v0, v1, daily, dates = forecast_days(daily, sp, a.period)   # hard cut at the period's end
 
     states = pd.read_parquet(states_path)
     states.index = pd.DatetimeIndex(states.index)
@@ -113,8 +122,8 @@ def main() -> None:
     print(f"{asset}: inputs ready in {time.time() - t0:.0f}s, {len(inp.cls)} headlines, {len(dates)} forecast days")
 
     run_cfg = {"data": dcfg, "cmaa": cfg, "variants": variants, "seeds": seeds, "device": a.device,
-               "max_blocks": a.max_blocks}
-    run = a.resume or start_run(f"cmaa_{low}_val" + ("_partial" if a.max_blocks else ""), run_cfg,
+               "max_blocks": a.max_blocks, "period": a.period, "states_run": str(st_dir)}
+    run = a.resume or start_run(f"cmaa_{low}_{tag(a.period)}" + ("_partial" if a.max_blocks else ""), run_cfg,
                                 inputs=[rv_path, rows_path, cls_path, news_path, states_path])
     bdir = run / "blocks"
     bdir.mkdir(exist_ok=True)
@@ -154,7 +163,7 @@ def main() -> None:
             fc[f"{v}_s{s}"] = np.concatenate(per[s])
         epochs[v] = [r["runs"][(v, s)]["epochs"] for r in res for s in seeds]
     fc = {k: pd.Series(v, index=used) for k, v in fc.items()}
-    if a.max_blocks is None:
+    if a.max_blocks is None and not test:
         fc.update(controls(cfg, asset, dates))
     rv = daily.loc[used, "rv"]
 
@@ -168,7 +177,7 @@ def main() -> None:
     hi_vol = base >= base.quantile(2 / 3)
     parts = {"all": rv, "overlap_with_pretraining": rv[rv.index <= cut], "after_pretraining": rv[rv.index > cut],
              "high_news": rv[hi_news.to_numpy()], "high_vol": rv[hi_vol.to_numpy()]}
-    metrics = {"period": [str(v0.date()), str(v1.date())], "n_forecasts": len(used), "partial": a.max_blocks is not None,
+    metrics = {"period": [str(v0.date()), str(v1.date())], "period_name": a.period, "n_forecasts": len(used), "partial": a.max_blocks is not None,
                "epochs": {v: {"mean": float(np.mean(e)), "zero_share": float(np.mean(np.array(e) == 0)), "all": e}
                           for v, e in epochs.items()},
                **{k: evaluate(p, fc, primary, secondary) for k, p in parts.items() if len(p) >= 10}}

@@ -1,0 +1,45 @@
+# CMAA adapter (docs/CMAA_DESIGN.md). Fixed 2026-12-25, before any CMAA code was run.
+base: har_dow              # OLS base; the adapter learns its residuals
+train_start:               # first day of the news models' training window
+  BTCUSDT: "2019-10-15"
+  XAUUSD: "2019-10-23"
+min_train: 250
+refit_every: 21            # forecast days between refits (base and adapter)
+news:
+  max_headlines: 256       # most recent headlines kept per window
+  cls_pca: 64              # PCA of FinBERT CLS, fit on training headlines only
+  features: [p_positive, p_negative, p_neutral, age_days]
+  gold_extra: [local_price_listing]
+kronos:
+  states_runs:
+    BTCUSDT: results/20261224T114219Z_kronos_states_kronos-small_btcusdt
+    XAUUSD: results/20261224T114556Z_kronos_states_kronos-small_xauusd
+  pca: 64                  # per summary (last bar, context mean), fit on training days only
+model:
+  width: 32
+  heads: 4
+  layers: 1
+  dropout: 0.1
+  head_hidden: 32
+  null_token: true
+  zero_init_head: true
+train:
+  optimizer: adamw
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+  batch: 64
+  max_epochs: 200
+  patience: 20
+  holdout_frac: 0.2        # latest share of the window for early stopping and level correction
+  headline_dropout: 0.2
+  retrain_full: true       # retrain on the whole window for the chosen number of epochs
+seeds: [0, 1, 2, 3, 4]
+ensemble: mean_log         # primary forecast: mean of the seeds' log forecasts
+variants: [cmaa, cmaa_zero, cmaa_shuffled, cmaa_nokronos, cmaa_meanpool]
+linear_controls: [har_dow, har_dow_samewin, har_dow_samewin_r21, har_dow_news_sent, har_dow_probe]
+primary_tests:             # test period, QLIKE, DM (HAC + HLN), Holm across the four
+  - [cmaa, har_dow_samewin_r21]
+  - [cmaa, cmaa_zero]
+  - [cmaa, cmaa_shuffled]
+  - [cmaa, har_dow_news_sent]
+mcs_alpha: 0.10

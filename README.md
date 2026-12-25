@@ -26,6 +26,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
 | `data/DATA_CARD.md` | Sources, date ranges, hashes, gap handling, translation policy |
 | `src/` | Data pipeline, baselines, adapter, evaluation |
 | `configs/` | One config file per experiment |
+| `docs/` | Designs fixed before their results (CMAA) |
 | `tests/` | Pipeline tests, including the news leakage test |
 | `results/` | One folder per run: config, metrics, data hash, commit, seed |
 | `paper/` | Write-up; tables are generated from `results/` by script |
@@ -52,6 +53,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] HAR plus weekday baseline (new benchmark; large BTC gain, none for gold)
   - [x] HAR plus weekday plus news: daily news summaries add almost nothing; the apparent BTC gain comes from the shorter training window
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
+  - [x] Design, variants, hypotheses and settings fixed before any CMAA result (`docs/CMAA_DESIGN.md`, `configs/cmaa.yaml`)
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 

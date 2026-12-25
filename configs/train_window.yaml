@@ -1,0 +1,29 @@
+# Training-window check for HAR plus weekday (src/kronos_cmaa/run_train_window.py), validation only.
+# Fixed 2026-12-25, before any result of this check was computed. Promised in the README after
+# HAR plus news showed that dropping January to mid-October 2019 improved BTC by about 1.2%.
+min_train: 250
+# Reference: expanding window from the news models' first training day (har_dow_samewin).
+reference: start_news
+train_start_news:
+  BTCUSDT: "2019-10-15"
+  XAUUSD: "2019-10-23"
+# Candidates. Expanding windows from a fixed start, and rolling windows of the last N calendar days.
+expanding_from:
+  start_2019: "2019-01-01"        # = har_dow
+  start_2020: "2020-01-01"
+  start_2021: "2021-01-01"
+rolling_days:
+  roll_2y: 730
+  roll_3y: 1095
+  roll_4y: 1461
+# Decision rule, per asset. A candidate replaces the reference for every model (CMAA, news and
+# linear controls alike) only if both hold:
+#   1. it beats the reference on QLIKE over the full validation period, Diebold-Mariano p < 0.05
+#      after Holm correction across all candidates of that asset;
+#   2. its QLIKE after June 2024 is also lower than the reference's.
+# If several qualify, the one with the lowest full-validation QLIKE is taken. Otherwise the
+# reference stays. Models that need news cannot train on days before train_start_news, so for
+# them a chosen window is cut at that date (start_2019 then equals the reference).
+alpha: 0.05
+# Diagnostics (descriptive, no decision attached): HAR plus weekday fitted on each calendar year
+# of the pre-validation sample, and the monthly loss difference between har_dow and the reference.

@@ -61,7 +61,9 @@ def design(daily: pd.DataFrame, news: pd.DataFrame | None, cols: list[str]) -> p
 
 
 def forecast_har_news(daily: pd.DataFrame, news: pd.DataFrame | None, dates: pd.DatetimeIndex, cols: list[str],
-                      min_train: int = 250, train_start: pd.Timestamp | None = None) -> pd.Series:
+                      min_train: int = 250, train_start: pd.Timestamp | None = None,
+                      window_days: int | None = None) -> pd.Series:
+    """window_days: if set, train only on rows dated in [t - window_days, t) (rolling window)."""
     X = design(daily, news, cols)
     feats = [c for c in X.columns if c not in ("y", "ok")]
     preds = {}
@@ -69,6 +71,8 @@ def forecast_har_news(daily: pd.DataFrame, news: pd.DataFrame | None, dates: pd.
         tr = X[(X.index < t) & X["ok"]]
         if train_start is not None:
             tr = tr[tr.index >= train_start]
+        if window_days is not None:
+            tr = tr[tr.index >= t - pd.Timedelta(days=window_days)]
         tr = tr[tr[feats].notna().all(axis=1) & tr["y"].notna()]
         if len(tr) < min_train:
             raise ValueError(f"only {len(tr)} training rows before {t}")

@@ -76,3 +76,16 @@ def test_no_news_days():
     feats = news_features(news)
     z = news["n_headlines"] == 0
     assert (feats.loc[z, "no_news"] == 1).all() and (feats.loc[z, ["mean_p_negative", "mean_p_positive"]] == 0).all().all()
+
+
+def test_rolling_window_uses_only_recent_rows():
+    """With window_days, rows older than t - window_days must not matter."""
+    daily, _ = _data()
+    t = daily.index[480]
+    f = lambda d: forecast_har_news(d, None, pd.DatetimeIndex([t]), [], min_train=100, window_days=200).iloc[0]
+    before = f(daily)
+    d2 = daily.copy()
+    old = d2.index < t - pd.Timedelta(days=260)       # older than the window plus HAR's 22-day lookback
+    d2.loc[old, "log_rv"] += 3.0; d2.loc[old, "rv"] = np.exp(d2.loc[old, "log_rv"])
+    assert f(d2) == pytest.approx(before, rel=1e-12)
+    assert forecast_har_news(d2, None, pd.DatetimeIndex([t]), [], min_train=100).iloc[0] != pytest.approx(before)

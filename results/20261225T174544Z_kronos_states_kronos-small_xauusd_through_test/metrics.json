@@ -1,0 +1,7 @@
+{
+  "n_days": 2030,
+  "first_day": "2019-01-04",
+  "last_day": "2026-11-13",
+  "dim": 1024,
+  "runtime_minutes": 0.5
+}

@@ -57,6 +57,8 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Design, variants, hypotheses and settings fixed before any CMAA result (`docs/CMAA_DESIGN.md`, `configs/cmaa.yaml`)
   - [x] Adapter, walk-forward training and tests built (`src/kronos_cmaa/cmaa/`, `run_cmaa.py`, `tests/test_cmaa.py`)
   - [x] Validation runs, both assets, 5 variants x 5 seeds: no primary hypothesis holds over the full validation period; one tentative BTC signal after June 2024
+  - [x] Test run prepared: Kronos states through November 2026, test mode for every runner (checked to reproduce validation), final comparison with Holm and Model Confidence Set fixed in `configs/final.yaml`, protocol in `docs/TEST_PROTOCOL.md`
+  - [ ] Test run (once)
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 

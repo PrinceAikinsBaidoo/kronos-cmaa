@@ -52,6 +52,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Linear probe on Kronos hidden states: modest, non-significant gain on BTC beyond HAR plus weekday; gold gain only inside pretraining
   - [x] HAR plus weekday baseline (new benchmark; large BTC gain, none for gold)
   - [x] HAR plus weekday plus news: daily news summaries add almost nothing; the apparent BTC gain comes from the shorter training window
+  - [x] Training-window check: no alternative window passes the fixed rule; all models keep the expanding window from the news start
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
   - [x] Design, variants, hypotheses and settings fixed before any CMAA result (`docs/CMAA_DESIGN.md`, `configs/cmaa.yaml`)
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
@@ -210,6 +211,30 @@ Reading:
 - **The training window matters more than the news.** Dropping January to October 2019 from the training sample improves BTC by about as much as all the news features together. Two consequences, fixed now: every news model, CMAA included, is compared against HAR plus weekday fitted on the same training days (`har_dow_samewin` here), and the effect of the training window gets its own check before the test period.
 - **Implication for CMAA.** If the news helps, it has to come from what daily averages throw away: individual headlines, which stories matter, and rare event days. That is what an attention adapter over headline embeddings can test. The bar is `har_dow_samewin` and `har_dow_news_sent`, on the clean 2025+ test period. Modest expectations are justified: neither the Kronos state nor simple news features has beaten HAR plus weekday convincingly so far.
 - Nothing here was tuned after seeing results.
+
+### Training-window check
+
+Why did dropping January to mid-October 2019 help BTC, and should the training window change before the test period? HAR plus weekday was refit on the same validation days with different windows: the reference (expanding from the news start, `har_dow_samewin` above), expanding from 2019, 2020 and 2021, and rolling windows of the last 2, 3 and 4 years. The candidates and the decision rule were fixed in `configs/train_window.yaml` before running: a candidate replaces the reference for every model only if it beats it on QLIKE over the full validation period (Diebold-Mariano, p < 0.05 after Holm correction across candidates) and is also better after June 2024. Runs: `results/20261225T145029Z_train_window_btcusdt_val` and `results/20261225T145056Z_train_window_xauusd_val` (commit `3b79f01`, clean tree).
+
+QLIKE (log MSE in brackets):
+
+| Window | BTC all (730) | BTC after June 2024 (184) | Gold all (498) | Gold after June 2024 (126) |
+| --- | --- | --- | --- | --- |
+| **Reference: from news start** | 0.3334 (0.498) | 0.1882 (0.359) | 0.1110 (0.204) | 0.1024 (0.185) |
+| From 2019 (`har_dow`) | 0.3373 (0.515) | 0.1932 (0.375) | 0.1107 (0.200) | 0.1020 (0.183) |
+| From 2020 | 0.3336 (0.492) | 0.1869 (0.354) | 0.1112 (0.207) | 0.1022 (0.186) |
+| From 2021 | 0.3418 (0.467) | 0.1825 (0.336) | 0.1117 (0.198) | 0.1015 (0.177) |
+| Last 2 years | 0.3315 (0.440) | 0.1762 (0.294) | 0.1127 (0.198) | 0.1029 (0.177) |
+| Last 3 years | 0.3345 (0.463) | 0.1767 (0.313) | 0.1116 (0.199) | 0.1014 (0.176) |
+| Last 4 years | 0.3313 (0.492) | 0.1838 (0.341) | 0.1111 (0.202) | 0.1019 (0.179) |
+
+**Decision: no change.** No candidate passes the rule on either asset. The best BTC candidate, the 4-year rolling window, has p = 0.037 before and 0.22 after Holm correction. Every model, CMAA included, keeps the expanding window from the news start, as `docs/CMAA_DESIGN.md` already assumes.
+
+Reading:
+- **The 2019 effect is steady, not one event.** Training from 2019 is worse than the reference in 19 of the 24 validation months on BTC (p = 0.001), so it is not a single bad day in the early sample.
+- **The likely reason is that BTC's weekend effect has grown.** In HAR plus weekday fitted on each calendar year, the Saturday coefficient is -0.41 in 2019, -0.55 in 2020 and 2021, and -1.27 in 2022, and the 2019 residuals are the noisiest (sd 0.73 against 0.59 to 0.65 later). Early years dilute a calendar pattern that keeps strengthening.
+- **On log MSE, shorter BTC windows win clearly** (2-year rolling: 12% lower overall and 18% lower after June 2024, both p < 0.002), but not on QLIKE, which is the decision metric. This points to slowly drifting BTC dynamics. It is reported, not acted on.
+- **Gold is insensitive to the window.** All QLIKE differences have p > 0.47.
 
 ## Evaluation (fixed up front)
 

@@ -98,6 +98,19 @@ A claim that news helps needs H2 and H3 on the test period. If CMAA wins on vali
 3. Validation runs: bugs and stability only.
 4. Test run, once, with this design and any recorded changes.
 
+## Details settled while building (2026-12-25)
+
+These fill gaps in the text above, written while writing the code and its tests. One timing run existed at that point: `cmaa` only, seed 0, BTC's first refit block (the first 21 validation days). It crashed in the scoring step before any score was computed, its folder was deleted, and nothing below was changed because of it. Its only output used here is the time per fit.
+
+- **Residual connection.** Each query token is `q + attention(q, ...)`, the standard transformer form. Without it `cmaa_zero` (null token only) would output a constant and could not use Kronos, so H2 would not test what it says.
+- **Headline age** is measured in days at the origin. It runs from 0 to about 1 for BTC and up to about 4 for gold (Monday windows hold Friday and the weekend, longer after holidays), not 0 to 1 as written above.
+- **PCA is whitened** (each component divided by its standard deviation) and refit in each phase on that phase's training rows only.
+- **Shuffled news.** Training rows get a random permutation of the training rows' windows; holdout and forecast days get the window of a random training row. All drawn windows are from before the forecast day.
+- **Holdout and level correction.** In phase 1 the OLS base is also fitted on the earliest 80% only, so the holdout residuals are true out-of-sample errors of base plus adapter. s2 is the mean squared holdout residual of the seed-averaged log forecast (per seed for the per-seed scores). If no epoch beats the zero correction on the holdout, the chosen epoch count is 0 and that seed's correction is exactly zero.
+- **Nesting.** With a zero correction CMAA's log forecast equals `har_dow_samewin_r21`'s exactly (tested). The level correction differs (holdout s2 against in-sample s2), so H1 and H4 also compare the two level corrections. H2 and H3 compare CMAA variants with identical treatment.
+- **Controls reused from earlier runs.** `har_dow`, `har_dow_samewin` and `har_dow_news_sent` come from the HAR plus news runs, and `har_dow_probe` from the probe runs (paths in `configs/cmaa.yaml`). They are checked to cover the same days. `har_dow_samewin_r21` is computed inside the CMAA run.
+- **Cost.** One fit (one block, one variant, one seed) took about 11 s on the laptop GPU in the timing run, so the full validation run should take roughly 3 to 4 hours per asset.
+
 ## Changes after results
 
 None yet.

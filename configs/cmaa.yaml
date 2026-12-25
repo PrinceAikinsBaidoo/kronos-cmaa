@@ -43,3 +43,11 @@ primary_tests:             # test period, QLIKE, DM (HAC + HLN), Holm across the
   - [cmaa, cmaa_shuffled]
   - [cmaa, har_dow_news_sent]
 mcs_alpha: 0.10
+# Earlier runs whose forecasts are reused as controls (same validation days, checked on load).
+control_runs:
+  har_news:
+    BTCUSDT: results/20261224T231236Z_har_news_btcusdt_val
+    XAUUSD: results/20261224T231341Z_har_news_xauusd_val
+  probe:
+    BTCUSDT: results/20261224T124911Z_kronos_probe_btcusdt_val
+    XAUUSD: results/20261224T133351Z_kronos_probe_xauusd_val

@@ -55,6 +55,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Training-window check: no alternative window passes the fixed rule; all models keep the expanding window from the news start
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
   - [x] Design, variants, hypotheses and settings fixed before any CMAA result (`docs/CMAA_DESIGN.md`, `configs/cmaa.yaml`)
+  - [x] Adapter, walk-forward training and tests built (`src/kronos_cmaa/cmaa/`, `run_cmaa.py`, `tests/test_cmaa.py`); validation runs next
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 

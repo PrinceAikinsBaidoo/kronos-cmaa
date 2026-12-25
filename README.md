@@ -55,7 +55,8 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Training-window check: no alternative window passes the fixed rule; all models keep the expanding window from the news start
 - [ ] **Phase 3:** CMAA adapter, multiple seeds
   - [x] Design, variants, hypotheses and settings fixed before any CMAA result (`docs/CMAA_DESIGN.md`, `configs/cmaa.yaml`)
-  - [x] Adapter, walk-forward training and tests built (`src/kronos_cmaa/cmaa/`, `run_cmaa.py`, `tests/test_cmaa.py`); validation runs next
+  - [x] Adapter, walk-forward training and tests built (`src/kronos_cmaa/cmaa/`, `run_cmaa.py`, `tests/test_cmaa.py`)
+  - [x] Validation runs, both assets, 5 variants x 5 seeds: no primary hypothesis holds over the full validation period; one tentative BTC signal after June 2024
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 
@@ -236,6 +237,43 @@ Reading:
 - **The likely reason is that BTC's weekend effect has grown.** In HAR plus weekday fitted on each calendar year, the Saturday coefficient is -0.41 in 2019, -0.55 in 2020 and 2021, and -1.27 in 2022, and the 2019 residuals are the noisiest (sd 0.73 against 0.59 to 0.65 later). Early years dilute a calendar pattern that keeps strengthening.
 - **On log MSE, shorter BTC windows win clearly** (2-year rolling: 12% lower overall and 18% lower after June 2024, both p < 0.002), but not on QLIKE, which is the decision metric. This points to slowly drifting BTC dynamics. It is reported, not acted on.
 - **Gold is insensitive to the window.** All QLIKE differences have p > 0.47.
+
+### CMAA (validation)
+
+Design, variants and hypotheses as fixed in `docs/CMAA_DESIGN.md` and `configs/cmaa.yaml`; nothing was changed after these results. Every variant is the mean of 5 seeds, refit every 21 forecast days on an expanding window from the news start. Runs: `results/20261225T153029Z_cmaa_btcusdt_val` and `results/20261225T153029Z_cmaa_xauusd_val` (commit `020eed5`, clean tree, laptop GTX 1660 Ti, about 2 hours for BTC and 1.25 hours for gold, running side by side; a 25-minute laptop sleep paused both without affecting results). Validation is for finding bugs and checking stability. The hypotheses are decided on the 2025+ test period only.
+
+QLIKE (log MSE in brackets), bold is the best in each column:
+
+| Model | BTC all (730) | BTC after June 2024 (184) | Gold all (498) | Gold after June 2024 (126) |
+| --- | --- | --- | --- | --- |
+| HAR + weekday, same days, refit every 21 days (`_r21`) | 0.3320 (0.499) | 0.1881 (0.359) | 0.1109 (0.204) | 0.1025 (0.185) |
+| **`cmaa`** | 0.3209 (**0.472**) | **0.1630** (**0.325**) | 0.1071 (0.198) | 0.1107 (0.203) |
+| `cmaa_zero` (no news) | 0.3182 (0.480) | 0.1678 (0.341) | 0.1080 (0.201) | 0.1062 (0.200) |
+| `cmaa_shuffled` | 0.3197 (0.477) | 0.1680 (0.339) | 0.1068 (0.199) | 0.1051 (0.196) |
+| `cmaa_nokronos` | 0.3351 (0.515) | 0.1825 (0.346) | 0.1090 (0.197) | 0.1082 (0.193) |
+| `cmaa_meanpool` | 0.3149 (0.473) | 0.1646 (0.331) | 0.1067 (0.198) | 0.1088 (0.202) |
+| HAR + weekday + sentiment | 0.3326 (0.495) | 0.1875 (0.355) | 0.1104 (0.207) | **0.1019** (0.188) |
+| `har_dow_probe` (linear probe on Kronos states) | **0.3017** (0.501) | 0.1731 (0.361) | **0.1028** (**0.189**) | 0.1061 (0.190) |
+| `har_dow` (full history, daily refit) | 0.3373 (0.515) | 0.1932 (0.375) | 0.1107 (0.200) | 0.1020 (**0.183**) |
+
+Primary tests (Diebold-Mariano p, two-sided, then Holm across the four):
+
+| Test | BTC all, QLIKE | BTC all, log MSE | BTC after June 2024, QLIKE | BTC after June 2024, log MSE | Gold all, QLIKE | Gold after June 2024, QLIKE |
+| --- | --- | --- | --- | --- | --- | --- |
+| H1 `cmaa` vs `_r21` | 0.33 | 0.03 (Holm 0.13) | 0.10 | 0.07 | 0.33 | 0.20 (worse) |
+| H2 `cmaa` vs `cmaa_zero` | 0.73 (worse) | 0.06 | 0.05 | **0.004 (Holm 0.017)** | 0.67 | 0.38 (worse) |
+| H3 `cmaa` vs `cmaa_shuffled` | 0.78 (worse) | 0.25 | 0.12 | 0.04 (Holm 0.13) | 0.87 (worse) | 0.26 (worse) |
+| H4 `cmaa` vs sentiment | 0.32 | 0.06 | 0.11 | 0.12 | 0.32 | 0.12 (worse) |
+
+Reading:
+- **Over the full validation period, no primary hypothesis holds on either asset.** CMAA is 3% better than the same-days control on QLIKE for both assets, but not significantly, and on QLIKE the no-news and shuffled-news variants do about as well as real news (on BTC both are slightly better). Whatever CMAA gains over the full period comes from the Kronos state and the extra flexibility, not from what the headlines say.
+- **One tentative BTC signal, on the clean days after June 2024.** There, CMAA beats every alternative: 13% lower QLIKE than the control and 3% lower than no news, and on log MSE the gain over no news survives Holm correction (p = 0.017), with the gain over shuffled news at p = 0.04 before correction. Inside the pretraining period the order reverses (no news and shuffled news are slightly better than real news). This is 184 days and one of several splits, so it is a hypothesis for the test period, not a finding.
+- **Gold shows nothing from the news, and is worse after June 2024.** Real and shuffled headlines score the same, and CMAA loses to the control after the cutoff, the same pretraining pattern as the zero-shot and probe results.
+- **Kronos matters inside the adapter on BTC.** Without Kronos queries (`cmaa_nokronos`) BTC falls back to roughly the control (log MSE p = 0.001 against `cmaa`).
+- **The linear probe is still the QLIKE leader over the full period** (BTC 0.3017, gold 0.1028), though CMAA beats it on BTC log MSE (p < 0.001) and on BTC after June 2024 (QLIKE p = 0.12).
+- **Little to learn.** Early stopping picks about 4 epochs on BTC and 3 on gold; 15% of gold fits choose no correction at all. Single seeds spread from 0.318 to 0.333 (BTC) and 0.103 to 0.113 (gold) QLIKE, so averaging seeds matters.
+- **High-news and high-volatility days** (descriptive): on the top decile of headline volume, shuffled news does best on BTC, so there is no sign that CMAA exploits event days. On the top third of forecast volatility, CMAA beats no news on BTC QLIKE (p = 0.03, Holm 0.13).
+- **Nothing was tuned.** The test run uses this design unchanged; Kronos states for 2025 onward still have to be extracted first.
 
 ## Evaluation (fixed up front)
 

@@ -1,0 +1,92 @@
+data:
+  asset: BTCUSDT
+  source: binance_spot_public
+  interval: 5m
+  start_month: 2019-01
+  end_month: 2026-11
+  target:
+    name: daily_realized_variance
+    bars_per_day: 288
+    min_bars_per_day: 274
+  splits:
+    kronos_pretrain_end: '2024-06-30'
+    train_start: '2019-01-01'
+    validation_start: '2023-01-01'
+    validation_end: '2024-12-31'
+    test_start: '2025-01-01'
+    test_end: '2026-11-30'
+final:
+  models:
+  - har_log
+  - har_dow
+  - har_dow_samewin
+  - har_dow_samewin_r21
+  - har_dow_news_sent
+  - har_dow_probe
+  - cmaa
+  - cmaa_zero
+  - cmaa_shuffled
+  - cmaa_nokronos
+  - cmaa_meanpool
+  sources:
+    har_news:
+    - har_dow
+    - har_dow_samewin
+    - har_dow_news_sent
+    probe:
+    - har_log
+    - har_dow_probe
+    cmaa:
+    - har_dow_samewin_r21
+    - cmaa
+    - cmaa_zero
+    - cmaa_shuffled
+    - cmaa_nokronos
+    - cmaa_meanpool
+  primary_tests:
+  - - cmaa
+    - har_dow_samewin_r21
+  - - cmaa
+    - cmaa_zero
+  - - cmaa
+    - cmaa_shuffled
+  - - cmaa
+    - har_dow_news_sent
+  primary_loss: qlike
+  primary_split: all
+  alpha: 0.05
+  secondary_tests:
+  - - cmaa
+    - cmaa_nokronos
+  - - cmaa
+    - cmaa_meanpool
+  - - cmaa
+    - har_dow_probe
+  - - cmaa
+    - har_dow
+  - - cmaa_zero
+    - har_dow_samewin_r21
+  - - har_dow_probe
+    - har_dow
+  - - har_dow_news_sent
+    - har_dow_samewin
+  splits:
+  - all
+  - no_outage
+  - high_news
+  - high_vol
+  mcs:
+    alpha: 0.1
+    reps: 10000
+    block: 5
+    seed: 0
+    losses:
+    - qlike
+    - mse_log
+    splits:
+    - all
+    - no_outage
+runs:
+  har_news: C:\Users\PRINCE AIKINS BAIDOO\Documents\I0 LABS\I0-Projects\Internal\kronos-cmaa\results\20261225T222230Z_har_news_btcusdt_test
+  probe: C:\Users\PRINCE AIKINS BAIDOO\Documents\I0 LABS\I0-Projects\Internal\kronos-cmaa\results\20261226T005437Z_kronos_probe_btcusdt_test
+  cmaa: C:\Users\PRINCE AIKINS BAIDOO\Documents\I0 LABS\I0-Projects\Internal\kronos-cmaa\results\20261225T223346Z_cmaa_btcusdt_test

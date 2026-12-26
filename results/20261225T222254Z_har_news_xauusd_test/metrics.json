@@ -1,0 +1,429 @@
+{
+  "period": [
+    "2025-01-01",
+    "2026-11-30"
+  ],
+  "news_features_from": "2019-10-23",
+  "n_forecasts": 467,
+  "period_name": "test",
+  "all": {
+    "n": 467,
+    "scores": {
+      "har_log": {
+        "qlike": 0.14691323291397454,
+        "mse_log": 0.23287192013801158,
+        "n": 467
+      },
+      "har_dow": {
+        "qlike": 0.14805087447745752,
+        "mse_log": 0.23334050323322797,
+        "n": 467
+      },
+      "har_dow_samewin": {
+        "qlike": 0.14707116357559655,
+        "mse_log": 0.23288982491736984,
+        "n": 467
+      },
+      "har_dow_news_vol": {
+        "qlike": 0.14602395130138834,
+        "mse_log": 0.23340038104943567,
+        "n": 467
+      },
+      "har_dow_news_sent": {
+        "qlike": 0.14349523194233782,
+        "mse_log": 0.23116495695032918,
+        "n": 467
+      },
+      "har_dow_news": {
+        "qlike": 0.14280594080803072,
+        "mse_log": 0.2315738626072076,
+        "n": 467
+      },
+      "har_dow_news_nolocal": {
+        "qlike": 0.1430862407692413,
+        "mse_log": 0.23141846599142607,
+        "n": 467
+      }
+    },
+    "diebold_mariano": {
+      "har_dow_vs_har_log_qlike": {
+        "stat": 0.46615042212679675,
+        "p_value": 0.6413256503984806,
+        "mean_loss_diff": 0.0011376415634830053,
+        "n": 467
+      },
+      "har_dow_vs_har_log_mse_log": {
+        "stat": 0.19714860145004687,
+        "p_value": 0.8437972095590706,
+        "mean_loss_diff": 0.00046858309521634534,
+        "n": 467
+      },
+      "har_dow_samewin_vs_har_log_qlike": {
+        "stat": 0.07777290859535156,
+        "p_value": 0.9380420788421043,
+        "mean_loss_diff": 0.00015793066162199455,
+        "n": 467
+      },
+      "har_dow_samewin_vs_har_log_mse_log": {
+        "stat": 0.008676518009349763,
+        "p_value": 0.9930809402202626,
+        "mean_loss_diff": 1.790477935822363e-05,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_log_qlike": {
+        "stat": -0.38671146330027933,
+        "p_value": 0.6991463520573236,
+        "mean_loss_diff": -0.0008892816125862153,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_log_mse_log": {
+        "stat": 0.21285523453536848,
+        "p_value": 0.8315329613596542,
+        "mean_loss_diff": 0.0005284609114240269,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_log_qlike": {
+        "stat": -0.8409317599307552,
+        "p_value": 0.40081745252919315,
+        "mean_loss_diff": -0.0034180009716367073,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_log_mse_log": {
+        "stat": -0.4642448043119606,
+        "p_value": 0.64268916670125,
+        "mean_loss_diff": -0.0017069631876824322,
+        "n": 467
+      },
+      "har_dow_news_vs_har_log_qlike": {
+        "stat": -0.990141327771186,
+        "p_value": 0.32261887795502303,
+        "mean_loss_diff": -0.004107292105943805,
+        "n": 467
+      },
+      "har_dow_news_vs_har_log_mse_log": {
+        "stat": -0.3447644435962943,
+        "p_value": 0.7304270102804787,
+        "mean_loss_diff": -0.001298057530804019,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_log_qlike": {
+        "stat": -1.0193099634774956,
+        "p_value": 0.30858472569388984,
+        "mean_loss_diff": -0.00382699214473323,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_log_mse_log": {
+        "stat": -0.415169094101253,
+        "p_value": 0.6782092034223485,
+        "mean_loss_diff": -0.001453454146585535,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_qlike": {
+        "stat": -1.5918999660287816,
+        "p_value": 0.11208526382992202,
+        "mean_loss_diff": -0.0020269231760692203,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_mse_log": {
+        "stat": 0.03694043870459669,
+        "p_value": 0.9705483151738586,
+        "mean_loss_diff": 5.987781620768102e-05,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_samewin_qlike": {
+        "stat": -1.1941368771036744,
+        "p_value": 0.23303191792863076,
+        "mean_loss_diff": -0.0010472122742082098,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_samewin_mse_log": {
+        "stat": 0.3705013683827964,
+        "p_value": 0.7111773057818327,
+        "mean_loss_diff": 0.0005105561320658025,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_qlike": {
+        "stat": -1.8724027166157264,
+        "p_value": 0.06177690736851714,
+        "mean_loss_diff": -0.004555642535119713,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_mse_log": {
+        "stat": -0.809902311260844,
+        "p_value": 0.4184096921564467,
+        "mean_loss_diff": -0.0021755462828987786,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_samewin_qlike": {
+        "stat": -1.401666158270571,
+        "p_value": 0.1616806453608214,
+        "mean_loss_diff": -0.003575931633258702,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_samewin_mse_log": {
+        "stat": -0.6402049443209722,
+        "p_value": 0.5223540156494637,
+        "mean_loss_diff": -0.0017248679670406567,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_qlike": {
+        "stat": -1.9925543780435346,
+        "p_value": 0.04689313743598888,
+        "mean_loss_diff": -0.00524493366942681,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_mse_log": {
+        "stat": -0.6173107155619445,
+        "p_value": 0.5373313115338341,
+        "mean_loss_diff": -0.001766640626020365,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_samewin_qlike": {
+        "stat": -1.5881102639532378,
+        "p_value": 0.1129396377052188,
+        "mean_loss_diff": -0.0042652227675658,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_samewin_mse_log": {
+        "stat": -0.4654561704644133,
+        "p_value": 0.6418222642749394,
+        "mean_loss_diff": -0.0013159623101622435,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_qlike": {
+        "stat": -2.1749043794881757,
+        "p_value": 0.030139458807958555,
+        "mean_loss_diff": -0.004964633708216235,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_mse_log": {
+        "stat": -0.7389728160953697,
+        "p_value": 0.4602955451299241,
+        "mean_loss_diff": -0.0019220372418018805,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_samewin_qlike": {
+        "stat": -1.7234403018462643,
+        "p_value": 0.08547224145435668,
+        "mean_loss_diff": -0.003984922806355225,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_samewin_mse_log": {
+        "stat": -0.5795354851971795,
+        "p_value": 0.562507968327459,
+        "mean_loss_diff": -0.0014713589259437588,
+        "n": 467
+      }
+    }
+  },
+  "after_pretraining": {
+    "n": 467,
+    "scores": {
+      "har_log": {
+        "qlike": 0.14691323291397454,
+        "mse_log": 0.23287192013801158,
+        "n": 467
+      },
+      "har_dow": {
+        "qlike": 0.14805087447745752,
+        "mse_log": 0.23334050323322797,
+        "n": 467
+      },
+      "har_dow_samewin": {
+        "qlike": 0.14707116357559655,
+        "mse_log": 0.23288982491736984,
+        "n": 467
+      },
+      "har_dow_news_vol": {
+        "qlike": 0.14602395130138834,
+        "mse_log": 0.23340038104943567,
+        "n": 467
+      },
+      "har_dow_news_sent": {
+        "qlike": 0.14349523194233782,
+        "mse_log": 0.23116495695032918,
+        "n": 467
+      },
+      "har_dow_news": {
+        "qlike": 0.14280594080803072,
+        "mse_log": 0.2315738626072076,
+        "n": 467
+      },
+      "har_dow_news_nolocal": {
+        "qlike": 0.1430862407692413,
+        "mse_log": 0.23141846599142607,
+        "n": 467
+      }
+    },
+    "diebold_mariano": {
+      "har_dow_vs_har_log_qlike": {
+        "stat": 0.46615042212679675,
+        "p_value": 0.6413256503984806,
+        "mean_loss_diff": 0.0011376415634830053,
+        "n": 467
+      },
+      "har_dow_vs_har_log_mse_log": {
+        "stat": 0.19714860145004687,
+        "p_value": 0.8437972095590706,
+        "mean_loss_diff": 0.00046858309521634534,
+        "n": 467
+      },
+      "har_dow_samewin_vs_har_log_qlike": {
+        "stat": 0.07777290859535156,
+        "p_value": 0.9380420788421043,
+        "mean_loss_diff": 0.00015793066162199455,
+        "n": 467
+      },
+      "har_dow_samewin_vs_har_log_mse_log": {
+        "stat": 0.008676518009349763,
+        "p_value": 0.9930809402202626,
+        "mean_loss_diff": 1.790477935822363e-05,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_log_qlike": {
+        "stat": -0.38671146330027933,
+        "p_value": 0.6991463520573236,
+        "mean_loss_diff": -0.0008892816125862153,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_log_mse_log": {
+        "stat": 0.21285523453536848,
+        "p_value": 0.8315329613596542,
+        "mean_loss_diff": 0.0005284609114240269,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_log_qlike": {
+        "stat": -0.8409317599307552,
+        "p_value": 0.40081745252919315,
+        "mean_loss_diff": -0.0034180009716367073,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_log_mse_log": {
+        "stat": -0.4642448043119606,
+        "p_value": 0.64268916670125,
+        "mean_loss_diff": -0.0017069631876824322,
+        "n": 467
+      },
+      "har_dow_news_vs_har_log_qlike": {
+        "stat": -0.990141327771186,
+        "p_value": 0.32261887795502303,
+        "mean_loss_diff": -0.004107292105943805,
+        "n": 467
+      },
+      "har_dow_news_vs_har_log_mse_log": {
+        "stat": -0.3447644435962943,
+        "p_value": 0.7304270102804787,
+        "mean_loss_diff": -0.001298057530804019,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_log_qlike": {
+        "stat": -1.0193099634774956,
+        "p_value": 0.30858472569388984,
+        "mean_loss_diff": -0.00382699214473323,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_log_mse_log": {
+        "stat": -0.415169094101253,
+        "p_value": 0.6782092034223485,
+        "mean_loss_diff": -0.001453454146585535,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_qlike": {
+        "stat": -1.5918999660287816,
+        "p_value": 0.11208526382992202,
+        "mean_loss_diff": -0.0020269231760692203,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_mse_log": {
+        "stat": 0.03694043870459669,
+        "p_value": 0.9705483151738586,
+        "mean_loss_diff": 5.987781620768102e-05,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_samewin_qlike": {
+        "stat": -1.1941368771036744,
+        "p_value": 0.23303191792863076,
+        "mean_loss_diff": -0.0010472122742082098,
+        "n": 467
+      },
+      "har_dow_news_vol_vs_har_dow_samewin_mse_log": {
+        "stat": 0.3705013683827964,
+        "p_value": 0.7111773057818327,
+        "mean_loss_diff": 0.0005105561320658025,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_qlike": {
+        "stat": -1.8724027166157264,
+        "p_value": 0.06177690736851714,
+        "mean_loss_diff": -0.004555642535119713,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_mse_log": {
+        "stat": -0.809902311260844,
+        "p_value": 0.4184096921564467,
+        "mean_loss_diff": -0.0021755462828987786,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_samewin_qlike": {
+        "stat": -1.401666158270571,
+        "p_value": 0.1616806453608214,
+        "mean_loss_diff": -0.003575931633258702,
+        "n": 467
+      },
+      "har_dow_news_sent_vs_har_dow_samewin_mse_log": {
+        "stat": -0.6402049443209722,
+        "p_value": 0.5223540156494637,
+        "mean_loss_diff": -0.0017248679670406567,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_qlike": {
+        "stat": -1.9925543780435346,
+        "p_value": 0.04689313743598888,
+        "mean_loss_diff": -0.00524493366942681,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_mse_log": {
+        "stat": -0.6173107155619445,
+        "p_value": 0.5373313115338341,
+        "mean_loss_diff": -0.001766640626020365,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_samewin_qlike": {
+        "stat": -1.5881102639532378,
+        "p_value": 0.1129396377052188,
+        "mean_loss_diff": -0.0042652227675658,
+        "n": 467
+      },
+      "har_dow_news_vs_har_dow_samewin_mse_log": {
+        "stat": -0.4654561704644133,
+        "p_value": 0.6418222642749394,
+        "mean_loss_diff": -0.0013159623101622435,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_qlike": {
+        "stat": -2.1749043794881757,
+        "p_value": 0.030139458807958555,
+        "mean_loss_diff": -0.004964633708216235,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_mse_log": {
+        "stat": -0.7389728160953697,
+        "p_value": 0.4602955451299241,
+        "mean_loss_diff": -0.0019220372418018805,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_samewin_qlike": {
+        "stat": -1.7234403018462643,
+        "p_value": 0.08547224145435668,
+        "mean_loss_diff": -0.003984922806355225,
+        "n": 467
+      },
+      "har_dow_news_nolocal_vs_har_dow_samewin_mse_log": {
+        "stat": -0.5795354851971795,
+        "p_value": 0.562507968327459,
+        "mean_loss_diff": -0.0014713589259437588,
+        "n": 467
+      }
+    }
+  }
+}

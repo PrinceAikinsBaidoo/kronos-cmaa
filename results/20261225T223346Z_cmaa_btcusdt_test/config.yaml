@@ -1,0 +1,99 @@
+data:
+  asset: BTCUSDT
+  source: binance_spot_public
+  interval: 5m
+  start_month: 2019-01
+  end_month: 2026-11
+  target:
+    name: daily_realized_variance
+    bars_per_day: 288
+    min_bars_per_day: 274
+  splits:
+    kronos_pretrain_end: '2024-06-30'
+    train_start: '2019-01-01'
+    validation_start: '2023-01-01'
+    validation_end: '2024-12-31'
+    test_start: '2025-01-01'
+    test_end: '2026-11-30'
+cmaa:
+  base: har_dow
+  train_start:
+    BTCUSDT: '2019-10-15'
+    XAUUSD: '2019-10-23'
+  min_train: 250
+  refit_every: 21
+  news:
+    max_headlines: 256
+    cls_pca: 64
+    features:
+    - p_positive
+    - p_negative
+    - p_neutral
+    - age_days
+    gold_extra:
+    - local_price_listing
+  kronos:
+    states_runs:
+      BTCUSDT: results/20261224T114219Z_kronos_states_kronos-small_btcusdt
+      XAUUSD: results/20261224T114556Z_kronos_states_kronos-small_xauusd
+    pca: 64
+  model:
+    width: 32
+    heads: 4
+    layers: 1
+    dropout: 0.1
+    head_hidden: 32
+    null_token: true
+    zero_init_head: true
+  train:
+    optimizer: adamw
+    lr: 0.001
+    weight_decay: 0.01
+    batch: 64
+    max_epochs: 200
+    patience: 20
+    holdout_frac: 0.2
+    headline_dropout: 0.2
+    retrain_full: true
+  seeds: &id002
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  ensemble: mean_log
+  variants: &id001
+  - cmaa
+  - cmaa_zero
+  - cmaa_shuffled
+  - cmaa_nokronos
+  - cmaa_meanpool
+  linear_controls:
+  - har_dow
+  - har_dow_samewin
+  - har_dow_samewin_r21
+  - har_dow_news_sent
+  - har_dow_probe
+  primary_tests:
+  - - cmaa
+    - har_dow_samewin_r21
+  - - cmaa
+    - cmaa_zero
+  - - cmaa
+    - cmaa_shuffled
+  - - cmaa
+    - har_dow_news_sent
+  mcs_alpha: 0.1
+  control_runs:
+    har_news:
+      BTCUSDT: results/20261224T231236Z_har_news_btcusdt_val
+      XAUUSD: results/20261224T231341Z_har_news_xauusd_val
+    probe:
+      BTCUSDT: results/20261224T124911Z_kronos_probe_btcusdt_val
+      XAUUSD: results/20261224T133351Z_kronos_probe_xauusd_val
+variants: *id001
+seeds: *id002
+device: cuda
+max_blocks: null
+period: test
+states_run: C:\Users\PRINCE AIKINS BAIDOO\Documents\I0 LABS\I0-Projects\Internal\kronos-cmaa\results\20261225T174452Z_kronos_states_kronos-small_btcusdt_through_test

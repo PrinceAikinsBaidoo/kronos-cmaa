@@ -1,0 +1,28 @@
+{
+  "name": "har_news_xauusd_test",
+  "started_utc": "20261225T222254Z",
+  "git_commit": "77d388986587cf28901e283d0258e2bab0d8224e",
+  "git_dirty": false,
+  "seed": null,
+  "python": "3.13.0",
+  "packages": {
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "pyarrow": "27.0.0",
+    "scipy": "1.18.1",
+    "statsmodels": "0.15.0",
+    "arch": "9.0.0",
+    "torch": "2.11.0+cu128",
+    "einops": "0.8.2",
+    "huggingface_hub": "2.8.0",
+    "safetensors": "0.8.0"
+  },
+  "kronos_code_commit": "67b630e67f6a18c9e9be918d9b4337c960db1e9a",
+  "gpu": "NVIDIA GeForce GTX 1660 Ti",
+  "cuda": "12.8",
+  "inputs": {
+    "data\\processed\\xauusd_daily_rv.parquet": "50107e110db514bf6c9292cc5ea787af4b64be6247583985e3adf06e0573caf4",
+    "data\\processed\\news_daily_xauusd.parquet": "48a0029919094ec7893a30970172a44a39a3e04d90c14f5c0caed38662ce7267",
+    "data\\processed\\news_finbert_xauusd.parquet": "f141b32710753acbfcccc97f579c6f6b1b1dbf59896a5b8fe0916a29cf6db7f7"
+  }
+}

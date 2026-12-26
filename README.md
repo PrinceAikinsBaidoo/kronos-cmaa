@@ -58,7 +58,7 @@ Does conditioning a frozen time-series foundation model on financial news improv
   - [x] Adapter, walk-forward training and tests built (`src/kronos_cmaa/cmaa/`, `run_cmaa.py`, `tests/test_cmaa.py`)
   - [x] Validation runs, both assets, 5 variants x 5 seeds: no primary hypothesis holds over the full validation period; one tentative BTC signal after June 2024
   - [x] Test run prepared: Kronos states through November 2026, test mode for every runner (checked to reproduce validation), final comparison with Holm and Model Confidence Set fixed in `configs/final.yaml`, protocol in `docs/TEST_PROTOCOL.md`
-  - [ ] Test run (once)
+  - [x] Test run (once): the primary claim (news helps CMAA on QLIKE) is not supported on either asset; on BTC log MSE, real news clearly beats no news and shuffled news
 - [ ] **Phase 4:** Ablations (shuffled news, zeroed news, sentiment feature, regime split) and statistical tests (Diebold-Mariano, Model Confidence Set)
 - [ ] **Phase 5:** Write-up, public repo, arXiv and workshop submission
 
@@ -276,6 +276,48 @@ Reading:
 - **Little to learn.** Early stopping picks about 4 epochs on BTC and 3 on gold; 15% of gold fits choose no correction at all. Single seeds spread from 0.318 to 0.333 (BTC) and 0.103 to 0.113 (gold) QLIKE, so averaging seeds matters.
 - **High-news and high-volatility days** (descriptive): on the top decile of headline volume, shuffled news does best on BTC, so there is no sign that CMAA exploits event days. On the top third of forecast volatility, CMAA beats no news on BTC QLIKE (p = 0.03, Holm 0.13).
 - **Nothing was tuned.** The test run uses this design unchanged; Kronos states for 2025 onward still have to be extracted first.
+
+## Test results (final, run once)
+
+Test period 2025-01-01 to 2026-11-30 (BTC, 699 days) and to 2026-11-13 (gold, 467 scored days), all after Kronos's pretraining data. Everything was fixed beforehand in `docs/TEST_PROTOCOL.md`, `docs/CMAA_DESIGN.md` and `configs/final.yaml`, and run once from commit `77d3889` (clean tree). The app restarted during the run; CMAA resumed from its saved blocks and the probe was rerun from the start, as the protocol allows. Runs: HAR plus news `results/20261225T222230Z_har_news_btcusdt_test`, `results/20261225T222254Z_har_news_xauusd_test`; probe `results/20261226T005437Z_kronos_probe_btcusdt_test`, `results/20261226T014229Z_kronos_probe_xauusd_test`; CMAA `results/20261225T223346Z_cmaa_btcusdt_test`, `results/20261225T223346Z_cmaa_xauusd_test`; final comparison `results/20261226T032445Z_final_btcusdt_test`, `results/20261226T032453Z_final_xauusd_test`.
+
+QLIKE (log MSE in brackets), bold is the best in each column:
+
+| Model | BTC | Gold |
+| --- | --- | --- |
+| Log-HAR | 0.2797 (0.689) | 0.1469 (0.233) |
+| HAR + weekday (`har_dow`) | 0.2018 (0.414) | 0.1481 (0.233) |
+| HAR + weekday, same days, refit every 21 days (`_r21`) | 0.1983 (0.398) | 0.1483 (0.233) |
+| HAR + weekday + sentiment | 0.1980 (0.400) | 0.1435 (0.231) |
+| Linear probe on Kronos states | 0.1925 (0.370) | 0.1396 (0.227) |
+| **`cmaa`** | 0.1926 (**0.345**) | 0.1383 (0.225) |
+| `cmaa_zero` (no news) | **0.1905** (0.359) | 0.1423 (0.230) |
+| `cmaa_shuffled` | 0.1922 (0.360) | 0.1447 (0.232) |
+| `cmaa_nokronos` | 0.2006 (0.373) | 0.1401 (0.228) |
+| `cmaa_meanpool` | 0.1911 (0.347) | **0.1380** (**0.224**) |
+
+Primary hypotheses (QLIKE, all test days, Diebold-Mariano, Holm across the four; "holds" needs Holm p < 0.05 with CMAA lower):
+
+| Hypothesis | BTC QLIKE | BTC log MSE (secondary) | Gold QLIKE | Gold log MSE (secondary) |
+| --- | --- | --- | --- | --- |
+| H1 `cmaa` beats `_r21` | p = 0.63, does not hold | Holm p < 0.001 | p = 0.13, does not hold (Holm 0.26) | Holm 0.34 |
+| H2 `cmaa` beats no news | p = 0.66 (no news is lower), does not hold | Holm p < 0.001 | p = 0.044, does not hold (Holm 0.13) | Holm 0.12 |
+| H3 `cmaa` beats shuffled news | p = 0.93, does not hold | Holm p < 0.001 | **holds** (p = 0.011, Holm 0.042) | Holm 0.038 |
+| H4 `cmaa` beats daily sentiment | p = 0.65, does not hold | Holm p < 0.001 | p = 0.31, does not hold | Holm 0.34 |
+
+**Verdict under the pre-registered rule: the claim "news helps CMAA" (H2 and H3 on QLIKE) is not supported on either asset.** On BTC no primary test holds. On gold H3 holds but H2 does not. The same results hold without the GDELT outage days.
+
+Model Confidence Set (10%): on BTC QLIKE it keeps every model except log-HAR; on BTC log MSE it keeps only `cmaa` and `cmaa_meanpool` (no news, shuffled news and the probe are out, p = 0.02 to 0.03). On gold it keeps every model on both losses.
+
+Reading:
+- **The headline result is negative on the primary loss.** On QLIKE, CMAA is no better than HAR plus weekday fitted on the same days, and on BTC the no-news variant is slightly better than real news. A paper cannot claim that news improves the QLIKE accuracy of volatility forecasts with this design.
+- **On BTC log MSE, the news effect is strong and replicates validation.** Real headlines beat no news by 3.9% and shuffled headlines by 4.0% (both Holm p < 0.001), and CMAA is 13% below the same-days control. This was the tentative validation signal after June 2024 (H2 on log MSE), now on 699 fresh days. It is a secondary result because log MSE was not the pre-chosen loss, and it is reported as such.
+- **Why the two losses disagree on BTC (descriptive):** CMAA moves the typical day's forecast closer to the truth (the median log error falls from 0.30 for the control to 0.23), which log MSE rewards. QLIKE is dominated by large moves, where no news does as well.
+- **Gold: content matters, the net gain is uncertain.** Real headlines beat shuffled ones on QLIKE (Holm 0.042), but not no news, and CMAA's 6.7% QLIKE gain over the control is not significant. All gold models under-forecast the 2025 to 2026 volatility by about 17% on average.
+- **Attention is not needed.** `cmaa_meanpool` (a learned average of the headline vectors) matches `cmaa` everywhere (BTC log MSE p = 0.41, gold p = 0.68). Daily FinBERT sentiment alone adds nothing, so what carries the BTC signal is the content of the headline embeddings, pooled, not the sentiment scores and not attention.
+- **Kronos helps on BTC.** Without the Kronos queries, BTC log MSE is clearly worse (p = 0.001); on gold it makes no difference.
+- **High-volatility days** (top third of the base forecast, BTC): CMAA beats the control and daily sentiment on QLIKE after Holm (0.034 and 0.028), and shuffled news on log MSE (Holm 0.033). On the top decile of headline volume nothing is significant (70 BTC days, 47 gold days).
+- **These numbers are final.** Any follow-up (for example, why QLIKE and log MSE disagree) is exploratory and will be labelled as such.
 
 ## Evaluation (fixed up front)
 

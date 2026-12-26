@@ -70,7 +70,14 @@ Our contributions are:
 
 \paragraph{HAR + weekday + news.} Daily news features of day $d$'s window: abnormal headline volume, mean FinBERT negative and positive probabilities, and a no-news indicator. Because news starts in late 2019, these models train on fewer days than HAR + weekday; we therefore always compare them with HAR + weekday fitted on exactly the same days.
 
-\paragraph{CMAA.} For day $d$,
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/cmaa.pdf}
+\caption{CMAA. The frozen Kronos states at the forecast origin form two queries that attend over the day's headline tokens (frozen FinBERT features plus the headline's age) and a learned null token. A small MLP, whose last layer starts at zero, turns the attended queries into a correction $c(d)$ that is added to the HAR + weekday forecast of log realized variance. Only the blue parts are trained.}
+\label{fig:cmaa}
+\end{figure}
+
+\paragraph{CMAA.} Figure~\ref{fig:cmaa} shows the model. For day $d$,
 \[
 \widehat{\log \mathrm{RV}}_d = \mathrm{HAR}_{\mathrm{wkd}}(d) + c(d), \qquad
 c(d) = \mathrm{MLP}\big(\,[\,q_j + \mathrm{Attn}(q_j, \{\text{null}\} \cup H_d)\,]_{j=1,2}\big).

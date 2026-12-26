@@ -35,3 +35,12 @@ Thumbs.db
 third_party/
 logs/
 kaggle_upload/
+
+# LaTeX build files (paper/main.pdf IS committed)
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.synctex.gz

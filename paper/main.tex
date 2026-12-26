@@ -1,0 +1,172 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Does News Help a Time-Series Foundation Model Forecast Volatility?\\
+A Pre-Registered Test of a Cross-Modal Adapter on Bitcoin and Gold}
+
+% Author order, affiliation details and contact address to be confirmed with the supervisor.
+\author{Prince Aikins Baidoo \and Eric Opoku Osei\\
+Department of Computer Science, Kwame Nkrumah University of Science and Technology, Kumasi, Ghana}
+
+\date{Draft, December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Time-series foundation models are increasingly proposed for financial forecasting, and a natural extension is to condition them on news text. We test whether this helps forecast next-day realized volatility of BTC/USDT and XAU/USD. We build a Cross-Modal Attention Adapter (CMAA) in which the frozen hidden states of Kronos, a foundation model pretrained on financial price data, attend over the FinBERT embeddings of the headlines published before each forecast. The adapter is a small residual correction on top of a HAR model with day-of-week effects, so it can always fall back to the econometric benchmark. News is collected from GDELT, cleaned with rules fixed before any model saw it, and aligned so that no forecast can see a headline published after its forecast time. The design, the controls (no news, shuffled news, no Kronos, mean pooling), the hypotheses and the statistical tests were fixed before the test period was touched, and the test period lies entirely after Kronos's pretraining data. On the primary loss, QLIKE, the pre-registered claim that news helps is not supported on either asset: CMAA is no better than HAR with weekday effects fitted on the same days, and on Bitcoin a version without news is slightly better. On the secondary loss, the mean squared error of log volatility, real headlines clearly beat both no news and shuffled news on Bitcoin (about 4\%, Holm-adjusted $p<0.001$), CMAA and its mean-pooling variant form the Model Confidence Set, and the effect replicates a signal seen in validation. Attention adds nothing over a learned average of headline embeddings, and daily FinBERT sentiment scores add nothing at all. Along the way we find that a simple calendar effect (Bitcoin is calmer at weekends) lowers QLIKE by 17\%, more than any model component we tested, and that zero-shot Kronos over-forecasts volatility about threefold. We release code, configurations and every run record.
+\end{abstract}
+
+\section{Introduction}
+
+Volatility forecasts drive risk management, option pricing and position sizing. The heterogeneous autoregressive model of realized volatility (HAR, \citealp{corsi2009}) remains a hard benchmark: it is linear, has four parameters and uses nothing but past realized volatility \citep{andersen2003}. Two recent trends suggest it could be beaten. Time-series foundation models such as Chronos \citep{ansari2024chronos}, TimesFM \citep{das2024timesfm}, Moirai \citep{woo2024moirai} and, for financial data specifically, Kronos \citep{shi2025kronos} learn from very large collections of series and can be applied without task-specific training. And news text, which moves markets \citep{tetlock2007, engle1993}, can be embedded with domain-adapted language models such as FinBERT \citep{araci2019}, a BERT model \citep{devlin2019} further trained on financial text. Combining the two, by letting the foundation model's representation attend over the day's news, is an obvious idea.
+
+It is also an idea that is easy to evaluate badly. News timestamps are noisy, so look-ahead leaks in easily. Foundation models may have seen the evaluation period during pretraining. Many design choices (losses, windows, controls) can be tuned after seeing results. And neural adapters are often compared with weak baselines. We therefore treat the question as a pre-registered experiment \citep{nosek2018}, and report the result as it came out.
+
+Our contributions are:
+\begin{enumerate}
+\item A leakage-safe pipeline for daily volatility forecasting with news, for a 24/7 asset (BTC/USDT) and a session-based one (XAU/USD), with headline availability times, a fixed cleaning procedure and tests that changing anything after a forecast's origin cannot change the forecast.
+\item CMAA, a small cross-modal adapter that lets a frozen Kronos read the day's headline embeddings and adds a correction to HAR with weekday effects, together with controls that separate the contribution of news content, of Kronos, and of attention.
+\item A pre-registered evaluation on a test period after Kronos's pretraining data, with Diebold-Mariano tests \citep{diebold1995, hln1997}, Holm correction \citep{holm1979} and the Model Confidence Set \citep{hansen2011}.
+\item A mixed, honest result: no support for the primary claim on QLIKE, a strong and replicated gain from headline content on Bitcoin's log-scale error, no benefit from attention over pooling, and a calendar effect that matters more than any learned component.
+\end{enumerate}
+
+\section{Related work}
+
+\paragraph{Realized volatility models.} Realized variance from intraday returns \citep{andersen2003} made volatility close to observable. HAR \citep{corsi2009} regresses it on its daily, weekly and monthly averages and is the standard benchmark. GARCH-type models \citep{bollerslev1986, gjr1993, nelson1991} model the conditional variance of daily returns. For evaluation with a noisy proxy, \citet{patton2011} shows that QLIKE and the squared error are robust losses; QLIKE is the usual primary choice.
+
+\paragraph{Foundation models for time series.} Chronos \citep{ansari2024chronos} tokenizes scaled values and trains a language model on them; TimesFM \citep{das2024timesfm} and Moirai \citep{woo2024moirai} use patch-based transformers. Kronos \citep{shi2025kronos} is trained on candlestick (OHLCV) data from many markets and tokenizes bars with a learned quantizer. Its authors report volatility forecasting among its tasks. We use Kronos-small frozen.
+
+\paragraph{Text and time series.} Time-LLM \citep{jin2024timellm} reprograms a language model for forecasting; other work feeds sentiment scores or text embeddings into forecasters. In finance, media tone predicts returns and trading volume \citep{tetlock2007}. Adapters \citep{houlsby2019} add a few trainable parameters to a frozen network; our adapter applies the idea across modalities with cross-attention \citep{vaswani2017}. \todo{expand with recent multimodal financial forecasting and news-volatility papers, checked against their published versions}
+
+\section{Data}
+
+\paragraph{Prices and targets.} BTC/USDT 5-minute bars come from Binance's public archive (checksums verified). XAU/USD 1-minute bars come from HistData, with 2023 gaps filled from Dukascopy data that matches HistData exactly where both exist; we aggregate them to 5 minutes. The target is daily realized variance, the sum of squared 5-minute log returns within a trading day: the UTC day for Bitcoin and the 17:00 New York trading day for gold, excluding the return across the daily break. Each day's forecast origin is the start of its trading day. Days with less than 95\% of their bars are excluded from scoring (no Bitcoin days in the test period, 16 gold days). The data run from January 2019 to November 2026. All raw files are frozen and hashed.
+
+\paragraph{Splits.} Training begins in 2019. Validation is 2023-01-01 to 2024-12-31 and the test period is 2025-01-01 to the end of the data (2026-11-30 for Bitcoin, 2026-11-13 for gold). Kronos's pretraining data end in June 2024 \citep{shi2025kronos}, so part of validation overlaps pretraining and the whole test period does not. Validation results are reported for both parts.
+
+\paragraph{News.} Headlines come from the GDELT Global Knowledge Graph \citep{leetaru2013}, queried once on BigQuery for English articles whose titles or URLs match fixed asset keywords. Titles are available from 22 September 2019. Each headline's time is the 15-minute GDELT batch in which it was first seen, plus a 15-minute availability lag. Day $d$'s news window holds every headline available after the previous origin and at or before origin($d$), so each headline falls in exactly one window and never after its forecast. Cleaning rules (minimum length, keyword match, removal of machine-written price notices and coin names that only contain ``bitcoin'', de-duplication of syndicated copies) were written from a manual review before any model used the news, and are covered by tests on real headlines. After cleaning there are 258,103 Bitcoin and 61,194 gold headlines; the median window holds 71 and 29. GDELT has no data from 15 June to 1 July 2025, inside the test period; results are reported with and without the affected days.
+
+\paragraph{Embeddings.} Each headline is encoded once with FinBERT (ProsusAI release, \citealp{araci2019}): the last-layer [CLS] vector (768 dimensions) and the positive, negative and neutral probabilities.
+
+\section{Models}
+
+\paragraph{Baselines.} Random walk, 22-day mean, log-HAR, GARCH(1,1), GJR-GARCH and EGARCH with Student-$t$ errors. HAR + weekday adds day-of-week indicators of the target day to log-HAR. All linear models are fitted by least squares on log realized variance and converted to variance with the log-normal correction $\exp(\mu + s^2/2)$. Every model is refit walk-forward before each forecast on all earlier days.
+
+\paragraph{Kronos.} Kronos-small reads the last 512 five-minute bars before the origin. Zero-shot, we sample 16 price paths for the day and average their realized variance. Calibrated Kronos regresses log realized variance on the log of that forecast. The Kronos probe is a ridge regression of the HAR + weekday residual on two 512-dimensional summaries of the final-layer hidden states (the last bar's state and the context mean), with the penalty chosen on the latest 20\% of each training window.
+
+\paragraph{HAR + weekday + news.} Daily news features of day $d$'s window: abnormal headline volume, mean FinBERT negative and positive probabilities, and a no-news indicator. Because news starts in late 2019, these models train on fewer days than HAR + weekday; we therefore always compare them with HAR + weekday fitted on exactly the same days.
+
+\paragraph{CMAA.} For day $d$,
+\[
+\widehat{\log \mathrm{RV}}_d = \mathrm{HAR}_{\mathrm{wkd}}(d) + c(d), \qquad
+c(d) = \mathrm{MLP}\big(\,[\,q_j + \mathrm{Attn}(q_j, \{\text{null}\} \cup H_d)\,]_{j=1,2}\big).
+\]
+The queries $q_1, q_2$ are linear projections (width 32) of the two Kronos state summaries, each first reduced to 64 dimensions by PCA fitted on training days only. $H_d$ holds one token per headline in day $d$'s window (at most the 256 most recent): the PCA-reduced FinBERT [CLS] vector (64 dimensions, fitted on training headlines only), the three FinBERT probabilities, the headline's age at the origin, and for gold a flag for local retail price listings. A learned null token is always present, so attention can ignore the news. One attention layer with 4 heads; dropout 0.1; a two-layer head whose last layer is initialised at zero, so an untrained CMAA reproduces the HAR + weekday forecast exactly. The model has about 15,000 parameters.
+
+Training has two phases. On the earliest 80\% of the training window we fit the HAR + weekday base, train the adapter on its residuals (AdamW, learning rate $10^{-3}$, weight decay $10^{-2}$, batch 64, 20\% headline dropout) and choose the number of epochs by early stopping on the latest 20\%; zero epochs is allowed and means no correction. We then refit everything on the full window for that number of epochs. The variance level uses the holdout's mean squared residual. Models are refit every 21 forecast days on an expanding window from the news start, and the reported forecast averages five seeds. The HAR + weekday control used for the hypotheses is refit on the same 21-day schedule.
+
+\paragraph{Controls.} Each changes one thing: \emph{no news} (only the null token), \emph{shuffled news} (each day receives another training day's headlines, at training and forecast time), \emph{no Kronos} (learned queries) and \emph{mean pooling} (a learned average of the headline tokens instead of attention).
+
+\section{Evaluation protocol}
+
+\paragraph{Losses and tests.} QLIKE is the primary loss and the mean squared error of log realized variance the secondary one \citep{patton2011}. Pairs of forecasts are compared with the Diebold-Mariano test using the Harvey-Leybourne-Newbold small-sample correction \citep{diebold1995, hln1997}. The Model Confidence Set \citep{hansen2011} uses the $T_{\max}$ statistic, 10,000 moving-block bootstrap samples with block length 5, at level 10\%.
+
+\paragraph{Hypotheses.} Fixed before the test period, per asset, on QLIKE over all test days, with Holm correction across the four: (H1) CMAA beats HAR + weekday on the same days; (H2) CMAA beats CMAA without news; (H3) CMAA beats CMAA with shuffled news; (H4) CMAA beats HAR + weekday + daily FinBERT sentiment. The claim that news helps requires both H2 and H3.
+
+\paragraph{Pre-registration and checks.} Every setting was written to a configuration file and committed before the results it governs. Validation was used to find bugs and check stability, not to choose settings; changes made after seeing a result are listed as such. Tests verify that changing any price, headline or target after a forecast's origin leaves that forecast unchanged, that an untrained CMAA equals the HAR + weekday forecast, and that CMAA learns a planted headline signal that the shuffled control cannot. Before the test run, the test-mode code was checked to reproduce the validation forecasts. The test run was performed once.
+
+\section{Results}
+
+\subsection{What the validation period showed}
+
+All numbers in this subsection are validation results (2023 and 2024).
+
+\paragraph{Baselines.} Log-HAR is the best classical baseline on both assets (QLIKE 0.407 for Bitcoin and 0.110 for gold). GARCH models over-forecast Bitcoin volatility by 40 to 70\% on average.
+
+\paragraph{Zero-shot Kronos} over-forecasts realized variance about threefold (mean forecast over mean realized variance 2.80 for Bitcoin, 3.28 for gold) and has more than twice HAR's QLIKE. Its correlation with realized volatility drops after the pretraining cutoff, most sharply on gold. A linear calibration fixes the bias but adds nothing beyond HAR.
+
+\paragraph{The calendar matters most.} Adding day-of-week indicators to HAR cuts Bitcoin's QLIKE by 17\% (0.407 to 0.337, $p<0.001$), because Bitcoin is much calmer at weekends; it does nothing for gold, which trades on weekdays. A probe on Kronos's hidden states had first appeared to beat HAR by 21\%; most of that came from the weekday information in Kronos's timestamp inputs. From then on HAR + weekday was the benchmark. Fitted year by year, the Saturday coefficient grows from $-0.41$ in 2019 to $-1.27$ in 2022.
+
+\paragraph{Kronos states and daily news add little.} On top of HAR + weekday, the Kronos probe lowers Bitcoin's QLIKE by 11\% but not significantly ($p=0.24$); on gold its gain is significant only inside the pretraining period. Daily news features add nothing on QLIKE once HAR + weekday is fitted on the same days; the only trace is a small log-scale gain from FinBERT sentiment on Bitcoin. Dropping January to mid-October 2019 from training improves Bitcoin about as much as all the news features together, which is why every news model is compared with a same-days control. A pre-registered check of alternative training windows found none that passed its decision rule.
+
+\paragraph{CMAA on validation.} Table~\ref{tab:val} shows the validation scores. No hypothesis held over the full validation period. On the 184 Bitcoin days after the pretraining cutoff, CMAA beat no news on log-scale error (Holm $p=0.017$), while inside the pretraining period the order reversed. We recorded this as a hypothesis for the test, not a finding.
+
+\begin{table}[t]
+\centering\small
+\caption{Validation (2023 and 2024): mean losses. Bold: best in column. Not used to choose settings.}
+\label{tab:val}
+\input{tables/val_scores.tex}
+\end{table}
+
+\subsection{Test period}
+
+Table~\ref{tab:test} gives the test scores, Table~\ref{tab:hyp} the hypothesis tests, Table~\ref{tab:mcs} the Model Confidence Set and Table~\ref{tab:splits} the splits.
+
+\begin{table}[t]
+\centering\small
+\caption{Test period (2025 to November 2026, after Kronos's pretraining data): mean losses. Bold: best in column.}
+\label{tab:test}
+\input{tables/test_scores.tex}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Pre-registered hypotheses on the test period. Two-sided Diebold-Mariano $p$-values and Holm-adjusted $p$-values across the four hypotheses. Bold: the hypothesis holds (Holm $p<0.05$ with CMAA lower). $^\dagger$: CMAA has the higher loss.}
+\label{tab:hyp}
+\input{tables/test_hypotheses.tex}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Model Confidence Set $p$-values on the test period ($T_{\max}$, 10,000 block-bootstrap samples). Bold: in the 10\% set.}
+\label{tab:mcs}
+\input{tables/test_mcs.tex}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Test-period QLIKE by subset of days. Bold: best of the four columns.}
+\label{tab:splits}
+\input{tables/test_splits.tex}
+\end{table}
+
+\paragraph{The primary claim is not supported.} On Bitcoin, none of the four hypotheses holds on QLIKE; the version without news has the lowest QLIKE of all models (0.1905 against CMAA's 0.1926). On gold, real headlines beat shuffled ones (H3, Holm $p=0.042$) but not the version without news (H2, Holm $p=0.13$), so the claim fails there too. Removing the GDELT outage days changes nothing.
+
+\paragraph{On Bitcoin's log-scale error, headline content clearly helps.} CMAA's mean squared log error is 13\% below HAR + weekday on the same days, 3.9\% below no news and 4.0\% below shuffled news, all with Holm $p<0.001$, and the Model Confidence Set on this loss contains only CMAA and its mean-pooling variant. This is the signal seen in validation after the pretraining cutoff, now on 699 new days. It is a secondary result because the loss was not the pre-registered primary one.
+
+\paragraph{Why the losses disagree.} CMAA moves the typical day's forecast closer to the truth: on Bitcoin the median log error falls from 0.30 for the control to 0.23. Log-scale error rewards this. QLIKE is dominated by days with large realized volatility relative to the forecast, where the news-based correction does not help.
+
+\paragraph{Attention is not needed.} Mean pooling matches attention on both assets and both losses (Bitcoin $p=0.18$ on QLIKE and $0.41$ on log-scale error, gold $0.68$ and $0.47$), while daily FinBERT sentiment scores add nothing. The signal lies in the content of the headline embeddings, not in their sentiment and not in which headlines attention selects.
+
+\paragraph{Kronos helps on Bitcoin.} Without Kronos queries Bitcoin's log-scale error is clearly worse ($p=0.001$); on gold it makes no difference. HAR + weekday with the linear Kronos probe is competitive with CMAA on QLIKE on both assets.
+
+\paragraph{Subsets.} On the third of Bitcoin days with the highest base forecast, CMAA beats the control and the sentiment model on QLIKE after Holm correction. On the decile of days with the most news, nothing is significant (70 Bitcoin and 47 gold days). All gold models under-forecast 2025 to 2026 volatility by about 17\% on average.
+
+\section{Discussion}
+
+The pre-registered answer to our question is no: on the loss we chose in advance, conditioning Kronos on news does not improve next-day volatility forecasts of Bitcoin or gold. The secondary result is nonetheless robust. On Bitcoin, the content of the day's headlines, read through FinBERT embeddings and pooled by a small network that also sees Kronos's state, reduces the typical forecast error by a few percent, more than shuffled headlines do, and replicates out of sample. Three further points matter for anyone building such systems.
+
+First, strong and simple baselines change the conclusion. Without weekday effects, a Kronos probe appeared to beat HAR by 21\%; without a same-days control, daily news appeared to help Bitcoin. Both gains were artefacts of the comparison. Second, the cross-modal attention that motivated the architecture was not what helped: a learned average of headline vectors did as well. Third, Kronos's zero-shot forecasts are badly calibrated for volatility, and some of its validation-period performance appears to come from overlap with its pretraining data; evaluations of financial foundation models need test periods after their pretraining cutoff.
+
+\section{Limitations}
+
+We test one foundation model at one size (Kronos-small), one text encoder (FinBERT), headlines rather than article bodies, two assets and one test period of under two years. GDELT's crawl times are a proxy for publication times, and its coverage changes over time. The adapter is refit every 21 days rather than daily. Our pre-registration was recorded in the project's version history rather than with an external registry. Anything beyond the reported comparisons, including why QLIKE and log-scale error disagree, is exploratory.
+
+\section{Reproducibility}
+
+Code, configurations, data hashes, the cleaning rules, and every run's configuration, metrics, predictions, git commit and seed are public at \url{https://github.com/PrinceAikinsBaidoo/kronos-cmaa}. All results tables in this paper are generated from the run records by \texttt{paper/make\_tables.py}. The design, the test protocol and every change made after seeing a result are documented in the repository.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

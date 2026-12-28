@@ -133,9 +133,76 @@ def splits_table(period: str = "test") -> str:
     return "\n".join(lines)
 
 
+BASELINE_RUNS = {
+    "BTCUSDT": ("20261222T151920Z_baselines_btcusdt_val", "20261223T164832Z_kronos_zs_kronos-small_btcusdt_val"),
+    "XAUUSD": ("20261223T042258Z_baselines_xauusd_val", "20261223T164832Z_kronos_zs_kronos-small_xauusd_val"),
+}
+BASELINE_NAMES = {
+    "naive_rw": "Random walk", "mean_22d": "22-day mean", "har_log": "Log-HAR",
+    "garch11_t": "GARCH(1,1), Student-$t$", "gjr_garch11_t": "GJR-GARCH(1,1), Student-$t$",
+    "egarch11_t": "EGARCH(1,1), Student-$t$", "kronos_zs": "Kronos-small, zero-shot",
+}
+SPLITS = [("Training", "2019-01-01", "2022-12-31"), ("Validation", "2023-01-01", "2024-12-31"),
+          ("Test", "2025-01-01", None)]
+
+
+def baselines_table() -> str:
+    """Validation scores of the classical baselines and zero-shot Kronos (same days per asset)."""
+    res = {}
+    for asset, (base, zs) in BASELINE_RUNS.items():
+        b = json.loads((RES / base / "metrics.json").read_text())["scores"]
+        z = json.loads((RES / zs / "metrics.json").read_text())["all"]["scores"]
+        assert b["har_log"]["n"] == z["har_log"]["n"] and abs(b["har_log"]["qlike"] - z["har_log"]["qlike"]) < 1e-12
+        res[asset] = {**b, "kronos_zs": z["kronos_zs"]}
+    nb, ng = res["BTCUSDT"]["har_log"]["n"], res["XAUUSD"]["har_log"]["n"]
+    lines = [r"\begin{tabular}{lcccc}", r"\toprule",
+             rf" & \multicolumn{{2}}{{c}}{{BTC/USDT ($n={nb}$)}} & \multicolumn{{2}}{{c}}{{XAU/USD ($n={ng}$)}} \\",
+             r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}", r"Model & QLIKE & MSE (log) & QLIKE & MSE (log) \\", r"\midrule"]
+    best = {(a, l): min(v[l] for v in res[a].values()) for a in res for l in ["qlike", "mse_log"]}
+    for m, name in BASELINE_NAMES.items():
+        cells = []
+        for a in ["BTCUSDT", "XAUUSD"]:
+            for l in ["qlike", "mse_log"]:
+                v = res[a][m][l]
+                cells.append(rf"\textbf{{{v:.4f}}}" if v == best[(a, l)] else f"{v:.4f}")
+        lines.append(f"{name} & " + " & ".join(cells) + r" \\")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
+def data_table() -> str:
+    """Days, volatility level and headline counts per split, from data/processed."""
+    import numpy as np
+    import pandas as pd
+
+    proc = ROOT / "data" / "processed"
+    lines = [r"\begin{tabular}{llrrrrr}", r"\toprule",
+             r"Asset & Split & Days & Scored & Ann.\ vol.\ (\%) & Headlines & Median per day \\", r"\midrule"]
+    for asset, label, ann in [("btcusdt", "BTC/USDT", 365), ("xauusd", "XAU/USD", 252)]:
+        rv = pd.read_parquet(proc / f"{asset}_daily_rv.parquet")
+        nw = pd.read_parquet(proc / f"news_daily_{asset}.parquet")
+        assert rv.index.equals(nw.index)
+        day = rv.index.tz_localize(None) if rv.index.tz is not None else rv.index
+        first_news = day[(nw["n_headlines"] > 0).to_numpy()].min()
+        for i, (split, start, end) in enumerate(SPLITS):
+            sel = (day >= pd.Timestamp(start)) & ((day <= pd.Timestamp(end)) if end else True)
+            r, n = rv[sel], nw[sel]
+            scored = r[~r["low_quality"]]
+            vol = 100 * np.sqrt(ann * scored["rv"].mean())
+            covered = n[(day[sel] >= first_news) & ~n["news_missing"].to_numpy()]
+            lines.append(f"{label if i == 0 else ''} & {split} & {len(r):,} & {len(scored):,} & {vol:.1f} & "
+                         f"{int(n['n_headlines'].sum()):,} & {covered['n_headlines'].median():.0f} \\\\")
+        if asset == "btcusdt":
+            lines.append(r"\midrule")
+    lines += [r"\bottomrule", r"\end{tabular}"]
+    return "\n".join(lines)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     tables = {
+        "data_summary": data_table(),
+        "val_baselines": baselines_table(),
         "test_scores": scores_table("test"),
         "test_hypotheses": hypotheses_table("test"),
         "test_mcs": mcs_table("test"),
